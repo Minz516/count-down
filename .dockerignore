@@ -1,0 +1,29 @@
+# Secrets: never send any env file into the build context
+**/.env*
+
+# Dependencies and build output (rebuilt inside the image)
+**/node_modules
+**/.next
+**/build
+**/dist
+**/*.tsbuildinfo
+
+# Git, editors, local tooling and internal docs
+**/.git
+**/.gitignore
+**/.vscode
+**/.claude
+**/.playwright-cli
+**/test-results
+**/playwright-report
+docs
+references
+tasks
+SPEC*.md
+CLAUDE.md
+README*.md
+repomix-output.xml
+
+# Docker files themselves
+**/Dockerfile*
+**/compose.y*ml
