@@ -22,6 +22,9 @@ for (const name of ["recovery", "confirmation"]) {
     const html = read(name);
     expect(html).toContain('lang="vi"');
     expect(html).toContain('lang="en"');
+    // The sender is called Tempity, so the email has to say what that has to do with Countdown.
+    expect(html).toContain("Countdown là sản phẩm của Tempity");
+    expect(html).toContain("Countdown is a Tempity product");
     expect(html).not.toMatch(/<img|<link|<script|src=|url\(/i);
   });
 }
