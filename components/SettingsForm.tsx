@@ -3,13 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { DigestLanguageField } from "./DigestLanguageField";
 import { errorText } from "@/lib/errorText";
 import { maskWebhookUrl } from "@/lib/webhook";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface } from "@/modules/auth/auth.interface";
 import { settingsInterface, type UserSettingsDTO } from "@/modules/settings/settings.interface";
 import { SquishSwitch } from "./SquishSwitch";
-import { useT } from "./LocaleProvider";
+import { useLocale, useT } from "./LocaleProvider";
 
 interface SettingsFormProps {
   initialSettings: UserSettingsDTO | null;
@@ -18,6 +19,7 @@ interface SettingsFormProps {
 /** Personal Discord webhook + daily digest preference. */
 export function SettingsForm({ initialSettings }: SettingsFormProps) {
   const t = useT();
+  const locale = useLocale();
   // Tracked in state (not read straight from the prop each render) so the
   // placeholder reflects a webhook just saved this session too, not only
   // what the page originally loaded with.
@@ -30,6 +32,8 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
   // handleSave) - it's not the same as clearing it.
   const [webhookInput, setWebhookInput] = useState("");
   const [digestEnabled, setDigestEnabled] = useState(initialSettings?.digest_enabled ?? true);
+  // Starts in the language of the site until something has been saved.
+  const [digestLanguage, setDigestLanguage] = useState(initialSettings?.digest_language ?? locale);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +56,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       await settingsInterface.saveSettings(supabase, user.id, {
         discord_webhook_url: effectiveWebhookUrl,
         digest_enabled: digestEnabled,
+        digest_language: digestLanguage,
       });
       setSavedWebhookUrl(effectiveWebhookUrl);
       setWebhookInput("");
@@ -75,6 +80,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       await settingsInterface.saveSettings(supabase, user.id, {
         discord_webhook_url: null,
         digest_enabled: digestEnabled,
+        digest_language: digestLanguage,
       });
       setSavedWebhookUrl(null);
       setWebhookInput("");
@@ -92,7 +98,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     setTesting(true);
 
     try {
-      await settingsInterface.sendTestMessage(effectiveWebhookUrl);
+      await settingsInterface.sendTestMessage(effectiveWebhookUrl, digestLanguage);
       setMessage(t("settings.testSent"));
     } catch (err) {
       setError(errorText(err, t, "error.sendTest"));
@@ -136,6 +142,8 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
           </button>
         )}
       </label>
+
+      <DigestLanguageField value={digestLanguage} onChange={setDigestLanguage} />
 
       <SquishSwitch checked={digestEnabled} onChange={setDigestEnabled}>
         {t("settings.enableDigest")}

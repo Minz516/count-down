@@ -22,24 +22,20 @@
 // Supabase secrets (`SUPABASE_SERVICE_ROLE_KEY`), never in `.env.local` /
 // `NEXT_PUBLIC_*`.
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { buildDigestMessage, digestWindowEnd, type DigestEvent, type DigestLanguage, type DiscordMessage } from "./message.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const DAY_NAMES_VI = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-
-interface EventRow {
-  name: string;
-  deadline: string;
-}
 
 interface UserSettingsRow {
   user_id: string;
   discord_webhook_url: string;
+  digest_language: DigestLanguage;
 }
 
 interface GroupSettingsRow {
   group_id: string;
   discord_webhook_url: string;
+  digest_language: DigestLanguage;
   groups: { name: string } | null;
 }
 
@@ -48,26 +44,14 @@ interface DigestResult {
   failure?: string;
 }
 
-// Mirrors lib/dateFormat.ts's dd/mm/yyyy + hh:mm convention - kept as its own
-// copy here for the same reason postDiscordMessage below is (this function
-// deploys independently on Deno, can't import the Next.js app's modules).
-function formatEventLine(event: EventRow, now: Date): string {
-  const deadline = new Date(event.deadline);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const daysRemaining = Math.ceil((deadline.getTime() - now.getTime()) / DAY_MS);
-  const dayLabel = daysRemaining <= 0 ? "hôm nay" : `còn ${daysRemaining} ngày`;
-  const dateLabel = `${DAY_NAMES_VI[deadline.getDay()]}, ${pad(deadline.getDate())}/${pad(deadline.getMonth() + 1)}/${deadline.getFullYear()}, ${pad(deadline.getHours())}:${pad(deadline.getMinutes())}`;
-  return `• ${event.name} — ${dayLabel} (${dateLabel})`;
-}
-
 // Mirrors modules/settings/settings.discord.ts's postDiscordMessage - kept as
 // its own small copy here rather than a shared import, since this function is
 // deployed independently on the Deno runtime (see file header comment).
-async function postDiscordMessage(webhookUrl: string, content: string): Promise<void> {
+async function postDiscordMessage(webhookUrl: string, message: DiscordMessage): Promise<void> {
   const response = await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify(message),
   });
 
   if (!response.ok) {
@@ -81,11 +65,11 @@ async function postDiscordMessage(webhookUrl: string, content: string): Promise<
 async function sendPersonalDigests(
   supabase: SupabaseClient,
   now: Date,
-  weekFromNow: Date,
+  windowEnd: Date,
 ): Promise<DigestResult[]> {
   const { data: rows, error } = await supabase
     .from("user_settings")
-    .select("user_id, discord_webhook_url")
+    .select("user_id, discord_webhook_url, digest_language")
     .eq("digest_enabled", true)
     .not("discord_webhook_url", "is", null);
 
@@ -100,18 +84,15 @@ async function sendPersonalDigests(
         .is("group_id", null)
         .eq("is_recurring", false)
         .gte("deadline", now.toISOString())
-        .lte("deadline", weekFromNow.toISOString())
+        .lte("deadline", windowEnd.toISOString())
         .order("deadline", { ascending: true });
 
       if (eventsError || !events || events.length === 0) return { sent: false };
 
-      const content = [
-        "📅 Sắp đến hạn (7 ngày tới):",
-        ...(events as EventRow[]).map((event) => formatEventLine(event, now)),
-      ].join("\n");
+      const message = buildDigestMessage(events as DigestEvent[], { now, language: row.digest_language });
 
       try {
-        await postDiscordMessage(row.discord_webhook_url, content);
+        await postDiscordMessage(row.discord_webhook_url, message);
         return { sent: true };
       } catch (err) {
         return { sent: false, failure: `user ${row.user_id}: ${err instanceof Error ? err.message : String(err)}` };
@@ -125,11 +106,11 @@ async function sendPersonalDigests(
 async function sendGroupDigests(
   supabase: SupabaseClient,
   now: Date,
-  weekFromNow: Date,
+  windowEnd: Date,
 ): Promise<DigestResult[]> {
   const { data: rows, error } = await supabase
     .from("group_settings")
-    .select("group_id, discord_webhook_url, groups(name)")
+    .select("group_id, discord_webhook_url, digest_language, groups(name)")
     .eq("digest_enabled", true)
     .not("discord_webhook_url", "is", null);
 
@@ -143,19 +124,19 @@ async function sendGroupDigests(
         .eq("group_id", row.group_id)
         .eq("is_recurring", false)
         .gte("deadline", now.toISOString())
-        .lte("deadline", weekFromNow.toISOString())
+        .lte("deadline", windowEnd.toISOString())
         .order("deadline", { ascending: true });
 
       if (eventsError || !events || events.length === 0) return { sent: false };
 
-      const groupName = row.groups?.name ?? "Group";
-      const content = [
-        `📅 ${groupName} - Sắp đến hạn (7 ngày tới):`,
-        ...(events as EventRow[]).map((event) => formatEventLine(event, now)),
-      ].join("\n");
+      const message = buildDigestMessage(events as DigestEvent[], {
+        now,
+        language: row.digest_language,
+        groupName: row.groups?.name ?? "Group",
+      });
 
       try {
-        await postDiscordMessage(row.discord_webhook_url, content);
+        await postDiscordMessage(row.discord_webhook_url, message);
         return { sent: true };
       } catch (err) {
         return {
@@ -201,7 +182,7 @@ async function resolveRecipients(supabase: SupabaseClient, event: NotificationEv
  * with `ignoreDuplicates` against it rather than checking existence per row first. */
 async function generateNotifications(supabase: SupabaseClient, now: Date): Promise<{ inserted: number }> {
   // Calendar-day boundaries in ICT, not a rolling window - "today"/"tomorrow" are
-  // calendar concepts, unlike the digest's own rolling 7-day-from-now window above.
+  // calendar concepts.
   const nowIct = new Date(now.getTime() + ICT_OFFSET_MS);
   const todayStartIct = Date.UTC(nowIct.getUTCFullYear(), nowIct.getUTCMonth(), nowIct.getUTCDate());
   const todayStart = new Date(todayStartIct - ICT_OFFSET_MS);
@@ -281,7 +262,7 @@ async function postHealthAlert(message: string): Promise<void> {
   const webhookUrl = Deno.env.get("HEALTH_WEBHOOK_URL");
   if (!webhookUrl) return;
   try {
-    await postDiscordMessage(webhookUrl, `⚠️ daily-digest failed: ${message}`);
+    await postDiscordMessage(webhookUrl, { content: `⚠️ daily-digest failed: ${message}` });
   } catch (err) {
     console.error("postHealthAlert itself failed:", err instanceof Error ? err.message : String(err));
   }
@@ -314,7 +295,7 @@ Deno.serve(async (req) => {
   console.log("daily-digest: cleanup_and_roll_events succeeded");
 
   const now = new Date();
-  const weekFromNow = new Date(now.getTime() + 7 * DAY_MS);
+  const windowEnd = digestWindowEnd(now);
 
   let results: DigestResult[];
   let notificationsResult: { inserted: number };
@@ -322,8 +303,8 @@ Deno.serve(async (req) => {
     // Steps 2-4: Discord digests (personal + group) and in-app notifications all run
     // concurrently, not one after the other, so this stays fast as users/groups grow.
     const [personalResults, groupResults, notifications] = await Promise.all([
-      sendPersonalDigests(supabase, now, weekFromNow),
-      sendGroupDigests(supabase, now, weekFromNow),
+      sendPersonalDigests(supabase, now, windowEnd),
+      sendGroupDigests(supabase, now, windowEnd),
       generateNotifications(supabase, now),
     ]);
     results = [...personalResults, ...groupResults];

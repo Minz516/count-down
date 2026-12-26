@@ -14,7 +14,8 @@ and in-app alerts.
 - Username-based auth (sign up with a username, sign in with username or email) plus
   Google OAuth
 - Profile editing with avatar upload (Supabase Storage)
-- Discord webhook daily digest (personal and per-group), configurable per user/group
+- Discord webhook daily digest of the next 5 days (personal and per-group), in English or
+  Vietnamese, configurable per user/group
 - In-app notification bell (event passed / due today / due tomorrow)
 - Rate limiting on event creation and group invite-code join attempts
 - Optional Sentry error tracking (dormant until a DSN is configured)
@@ -86,7 +87,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 `supabase/functions/daily-digest/` is a Supabase Edge Function that sends the daily
 Discord digest (personal and group), rolls recurring events forward, cleans up expired
-events, and generates in-app notifications. Deploy and schedule it once, daily:
+events, and generates in-app notifications. `message.ts` next to it holds what the digest looks
+like; the "Send Test Message" buttons of the site use it too. Deploy and schedule it once, daily
+(after any new file in `supabase/migrations/` has been run):
 
 ```bash
 supabase functions deploy daily-digest

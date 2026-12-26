@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n";
 import type { GroupEntity, GroupSettingsEntity } from "@/types/group";
 
 /**
@@ -38,6 +39,7 @@ export interface GroupSettingsDTO {
   group_id: string;
   discord_webhook_url: string | null;
   digest_enabled: boolean;
+  digest_language: Locale;
 }
 
 export function toGroupSettingsDTO(entity: GroupSettingsEntity): GroupSettingsDTO {

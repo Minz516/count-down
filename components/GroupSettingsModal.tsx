@@ -9,12 +9,13 @@ import { Dialog } from "./Dialog";
 import { errorText } from "@/lib/errorText";
 import { maskWebhookUrl } from "@/lib/webhook";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { DigestLanguageField } from "./DigestLanguageField";
 import { createClient } from "@/lib/supabase/client";
 import { groupSettingsInterface, groupsInterface } from "@/modules/groups/groups.interface";
 import type { GroupDTO, GroupMemberDTO, GroupSettingsDTO } from "@/modules/groups/groups.interface";
 import { focusIfFinePointer } from "@/lib/focus";
 import { SquishSwitch } from "./SquishSwitch";
-import { useT } from "./LocaleProvider";
+import { useLocale, useT } from "./LocaleProvider";
 
 interface GroupSettingsModalProps {
   group: GroupDTO;
@@ -36,6 +37,7 @@ export function GroupSettingsModal({
   onClose,
 }: GroupSettingsModalProps) {
   const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const isCreator = group.created_by === currentUserId;
 
@@ -61,6 +63,8 @@ export function GroupSettingsModal({
   // the same as clearing it.
   const [webhookInput, setWebhookInput] = useState("");
   const [digestEnabled, setDigestEnabled] = useState(initialSettings?.digest_enabled ?? true);
+  // Starts in the language of the site until something has been saved.
+  const [digestLanguage, setDigestLanguage] = useState(initialSettings?.digest_language ?? locale);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +90,7 @@ export function GroupSettingsModal({
       await groupSettingsInterface.saveSettings(supabase, group.id, {
         discord_webhook_url: effectiveWebhookUrl,
         digest_enabled: digestEnabled,
+        digest_language: digestLanguage,
       });
       setSavedWebhookUrl(effectiveWebhookUrl);
       setWebhookInput("");
@@ -107,6 +112,7 @@ export function GroupSettingsModal({
       await groupSettingsInterface.saveSettings(supabase, group.id, {
         discord_webhook_url: null,
         digest_enabled: digestEnabled,
+        digest_language: digestLanguage,
       });
       setSavedWebhookUrl(null);
       setWebhookInput("");
@@ -157,7 +163,7 @@ export function GroupSettingsModal({
     setTesting(true);
 
     try {
-      await groupSettingsInterface.sendTestMessage(effectiveWebhookUrl);
+      await groupSettingsInterface.sendTestMessage(effectiveWebhookUrl, digestLanguage, group.name);
       setMessage(t("settings.testSentGroup"));
     } catch (err) {
       setError(errorText(err, t, "error.sendTest"));
@@ -308,6 +314,8 @@ export function GroupSettingsModal({
               </button>
             )}
           </label>
+
+          <DigestLanguageField value={digestLanguage} onChange={setDigestLanguage} />
 
           <SquishSwitch checked={digestEnabled} onChange={setDigestEnabled}>
             {t("settings.enableDigest")}

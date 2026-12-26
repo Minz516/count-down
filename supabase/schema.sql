@@ -98,7 +98,8 @@ create policy "Users can delete their own todos" on public.todos
 create table if not exists public.user_settings (
   user_id uuid primary key references auth.users (id) on delete cascade,
   discord_webhook_url text,
-  digest_enabled boolean not null default true
+  digest_enabled boolean not null default true,
+  digest_language text not null default 'vi' check (digest_language in ('en', 'vi'))
 );
 
 alter table public.user_settings enable row level security;
@@ -205,7 +206,8 @@ for each row execute function public.check_group_member_cap();
 create table if not exists public.group_settings (
   group_id uuid primary key references public.groups (id) on delete cascade,
   discord_webhook_url text,
-  digest_enabled boolean not null default true
+  digest_enabled boolean not null default true,
+  digest_language text not null default 'vi' check (digest_language in ('en', 'vi'))
 );
 
 alter table public.group_settings enable row level security;
