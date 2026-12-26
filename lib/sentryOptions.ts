@@ -10,6 +10,10 @@ const REDACTED = "https://discord.com/api/webhooks/[redacted]";
 const MCP_TOKEN = /cdt_[0-9a-f]{64}/gi;
 const BEARER_VALUE = /Bearer\s+[^\s"'<>)\x5c]+/gi;
 
+// The secret of a password email (/reset-password#token_hash=...) lets whoever holds it set a new
+// password. The page removes it from the address bar, but the SDK may read the address first.
+const RESET_SECRET = /(token_hash(?:=|%3D|\\?"\s*:\s*\\?"))[\w-]+/gi;
+
 // Events normally nest well under this; the cap only guards against pathological input.
 const MAX_DEPTH = 25;
 
@@ -30,7 +34,8 @@ function scrubInPlace(value: unknown, seen: WeakSet<object>, depth: number): unk
     return value
       .replace(WEBHOOK_URL, REDACTED)
       .replace(BEARER_VALUE, "Bearer [redacted]")
-      .replace(MCP_TOKEN, "cdt_[redacted]");
+      .replace(MCP_TOKEN, "cdt_[redacted]")
+      .replace(RESET_SECRET, "$1[redacted]");
   }
   if (value === null || typeof value !== "object" || depth > MAX_DEPTH || seen.has(value)) return value;
   seen.add(value);
@@ -51,7 +56,7 @@ function scrubInPlace(value: unknown, seen: WeakSet<object>, depth: number): unk
 }
 
 /**
- * Redacts Discord webhook URLs anywhere in an event, transaction or breadcrumb. If scrubbing itself
+ * Redacts the secrets above anywhere in an event, transaction or breadcrumb. If scrubbing itself
  * fails (for example a frozen object), it returns `null` so Sentry drops that item: losing one
  * report is better than sending a secret, and the hook must never throw into the app.
  */

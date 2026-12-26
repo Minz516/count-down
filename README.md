@@ -93,6 +93,25 @@ is deployed (signing in with an email or a provider does):
 supabase functions deploy username-sign-in --no-verify-jwt
 ```
 
+## Account emails
+
+Confirming a new account and resetting a password both need Supabase Auth to send email. Its built-in
+mail server only delivers to members of the Supabase project, so set these up in the dashboard, under
+Authentication:
+
+- **SMTP settings:** your own mail server. A Gmail account with an app password works:
+  `smtp.gmail.com`, port `465`.
+- **Email templates:** paste the files from `supabase/templates/`. The link in `recovery.html` opens
+  `/reset-password`; Supabase's own template does not work with this site.
+
+| Template | File | Subject |
+| --- | --- | --- |
+| Confirm sign up | `confirmation.html` | Xác nhận email cho Countdown \| Confirm your email for Countdown |
+| Reset password | `recovery.html` | Đặt lại mật khẩu Countdown \| Reset your Countdown password |
+
+- **Password rules:** at least 8 characters with lowercase, uppercase, digits and symbols, the same as
+  `lib/passwordStrength.ts`.
+
 ## Scheduled job (Discord digest + notifications)
 
 `supabase/functions/daily-digest/` is a Supabase Edge Function that sends the daily
