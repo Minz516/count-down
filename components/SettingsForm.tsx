@@ -7,14 +7,12 @@ import { maskWebhookUrl } from "@/lib/webhook";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface } from "@/modules/auth/auth.interface";
 import { settingsInterface, type UserSettingsDTO } from "@/modules/settings/settings.interface";
+import { SquishSwitch } from "./SquishSwitch";
 import { useT } from "./LocaleProvider";
 
 interface SettingsFormProps {
   initialSettings: UserSettingsDTO | null;
 }
-
-const inputClass =
-  "w-full rounded border border-field-border bg-surface-container-lowest px-3 py-2 font-body text-base text-on-surface placeholder:text-text-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary/50";
 
 /** Personal Discord webhook + daily digest preference. */
 export function SettingsForm({ initialSettings }: SettingsFormProps) {
@@ -105,7 +103,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
   }
 
   return (
-    <form onSubmit={handleSave} className="flex flex-col gap-6 rounded-lg border border-primary-container/15 bg-surface-container p-6">
+    <form onSubmit={handleSave} className="flex flex-col gap-6 panel p-5 sm:p-7">
       <div>
         <h2 className="text-balance font-display text-xl font-semibold text-on-surface">{t("settings.digest")}</h2>
         <p className="mt-1 font-body text-sm text-text-muted">
@@ -114,7 +112,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       </div>
 
       <label className="flex flex-col gap-1.5">
-        <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+        <span className="font-body text-sm font-medium text-on-surface-variant">
           {t("settings.webhookUrl")}
         </span>
         <input
@@ -126,7 +124,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
           autoComplete="off"
           spellCheck={false}
           inputMode="url"
-          className={inputClass}
+          className="field w-full"
         />
         {savedWebhookUrl && !trimmedInput && (
           <button
@@ -140,16 +138,9 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
         )}
       </label>
 
-      <label className="flex items-center gap-2 font-body text-sm text-on-surface">
-        <input
-          type="checkbox"
-          name="digest_enabled"
-          checked={digestEnabled}
-          onChange={(event) => setDigestEnabled(event.target.checked)}
-          className="size-4 rounded border-outline-variant bg-surface-container-lowest accent-primary-container"
-        />
+      <SquishSwitch checked={digestEnabled} onChange={setDigestEnabled}>
         {t("settings.enableDigest")}
-      </label>
+      </SquishSwitch>
 
       {error && <p role="alert" className="font-body text-sm text-error">{error}</p>}
       {message && <p role="status" className="font-body text-sm text-primary">{message}</p>}

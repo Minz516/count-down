@@ -83,18 +83,18 @@ export function UserMenu() {
         aria-label={t("nav.accountMenu")}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="rounded-full p-2.5 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+        className="rounded-full p-2 transition-[scale] duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       >
-        <Avatar src={profile?.avatar_url ?? null} alt="" size={26} />
+        <Avatar src={profile?.avatar_url ?? null} alt="" size={30} />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-lg border border-primary-container/15 bg-surface-elevated py-1"
+          className="absolute right-0 top-full z-20 popover mt-1 w-60 overflow-hidden p-1.5"
         >
           {profile && (
-            <p className="truncate px-3 py-1.5 font-body text-xs text-text-muted">{profile.username}</p>
+            <p className="truncate px-3 py-2 font-body text-sm text-text-muted">{profile.username}</p>
           )}
           <button
             type="button"
@@ -103,7 +103,7 @@ export function UserMenu() {
               setOpen(false);
               setEditOpen(true);
             }}
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container"
+            className="menu-item"
           >
             <PencilSimple aria-hidden="true" size={16} />
             {t("menu.editProfile")}
@@ -113,7 +113,7 @@ export function UserMenu() {
             href="/settings"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container sm:hidden"
+            className="menu-item sm:hidden"
           >
             <Gear aria-hidden="true" size={16} />
             {t("nav.settings")}
@@ -124,7 +124,7 @@ export function UserMenu() {
             type="button"
             role="menuitem"
             onClick={handleLogout}
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container"
+            className="menu-item"
           >
             <SignOut aria-hidden="true" size={16} />
             {t("menu.logOut")}

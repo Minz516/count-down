@@ -17,7 +17,7 @@ export function Avatar({ src, alt, size = 28, className }: AvatarProps) {
       alt={alt}
       width={size}
       height={size}
-      className={clsx("shrink-0 rounded-full object-cover", className)}
+      className={clsx("shrink-0 rounded-full object-cover outline-1 -outline-offset-1 outline-on-surface/20", className)}
       style={{ width: size, height: size }}
     />
   );

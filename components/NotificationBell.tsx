@@ -97,7 +97,7 @@ export function NotificationBell() {
         aria-label={t("nav.notifications")}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="relative rounded p-3 text-text-muted transition-colors hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2 sm:p-2"
+        className="icon-button relative"
       >
         <Bell aria-hidden="true" size={20} />
         {unreadCount > 0 && (
@@ -108,17 +108,17 @@ export function NotificationBell() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-primary-container/15 bg-surface-elevated"
+          className="absolute right-0 top-full z-20 popover mt-2 w-88 max-w-[calc(100vw-2rem)] overflow-hidden"
         >
           <div className="flex items-center justify-between px-3 py-2.5">
-            <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+            <span className="font-display text-base font-semibold text-on-surface">
               {t("nav.notifications")}
             </span>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="flex items-center gap-1 font-body text-xs text-primary transition-colors hover:text-on-surface"
+                className="flex items-center gap-1 rounded-full font-body text-sm text-primary transition-colors hover:text-on-surface"
               >
                 <CheckCircle aria-hidden="true" size={14} />
                 {t("notifications.markAll")}
@@ -149,7 +149,7 @@ export function NotificationBell() {
                       handleMarkRead(notification);
                     }
                   }}
-                  className="group flex w-full cursor-pointer items-start gap-2.5 border-b border-primary-container/10 px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+                  className="group flex w-full cursor-pointer items-start gap-2.5 border-b border-primary-container/10 px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                 >
                   <span
                     aria-hidden
@@ -167,7 +167,7 @@ export function NotificationBell() {
                     >
                       {notification.message}
                     </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-text-muted">
+                    <p className="mt-0.5 font-body text-xs text-text-muted">
                       {formatRelativeTime(notification.created_at, t)}
                     </p>
                   </div>
@@ -178,7 +178,7 @@ export function NotificationBell() {
                       handleDelete(notification);
                     }}
                     aria-label={t("notifications.delete")}
-                    className="shrink-0 rounded p-3 text-text-muted transition-opacity hover:text-error focus-visible:opacity-100 sm:p-1 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+                    className="icon-button shrink-0 hover:text-error focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                   >
                     <Trash aria-hidden="true" size={14} />
                   </button>

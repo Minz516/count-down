@@ -38,8 +38,8 @@ export default async function GroupsPage() {
     <div className="min-h-dvh">
       <Nav />
 
-      <main id="main" className="content-rise mx-auto max-w-[1120px] px-4 pt-8 pb-28 sm:px-8 sm:pb-12 lg:px-12">
-        <h1 className="sr-only">{t("groups.title")}</h1>
+      <main id="main" className="content-rise mx-auto max-w-[1240px] px-4 pt-8 pb-28 sm:px-8 sm:pb-12 lg:px-12">
+        <h1 className="mb-6 font-display text-3xl font-semibold text-on-surface sm:text-4xl">{t("groups.title")}</h1>
         <GroupsListClient initialGroups={groups} />
       </main>
     </div>

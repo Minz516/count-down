@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react/ssr";
 import { clsx } from "clsx";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { useLocale, useT } from "./LocaleProvider";
 
 interface CalendarPopupProps {
@@ -64,7 +65,7 @@ export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopup
   const monthLabel = viewMonth.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-GB", { month: "long", year: "numeric" });
 
   return (
-    <motion.div
+    <m.div
       ref={containerRef}
       role="dialog"
       aria-modal="false"
@@ -72,25 +73,25 @@ export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopup
       initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.15 }}
-      className="absolute top-full left-0 z-20 mt-2 w-64 rounded-lg border border-primary-container/15 bg-surface-container-high p-3"
+      className="absolute top-full left-0 z-20 popover mt-2 w-[17rem] p-3"
     >
       <div className="flex items-center justify-between">
         <button
           type="button"
           aria-label={t("date.prevMonth")}
           onClick={() => setViewMonth(new Date(year, month - 1, 1))}
-          className="rounded p-1 text-text-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+          className="icon-button"
         >
           <CaretLeft aria-hidden="true" size={16} />
         </button>
-        <span className="font-mono text-xs tracking-[0.1em] text-on-surface capitalize">
+        <span className="font-display text-base font-semibold text-on-surface first-letter:uppercase">
           {monthLabel}
         </span>
         <button
           type="button"
           aria-label={t("date.nextMonth")}
           onClick={() => setViewMonth(new Date(year, month + 1, 1))}
-          className="rounded p-1 text-text-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+          className="icon-button"
         >
           <CaretRight aria-hidden="true" size={16} />
         </button>
@@ -100,7 +101,7 @@ export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopup
         {WEEKDAY_HEADER[locale].map((label) => (
           <span
             key={label}
-            className="flex size-8 items-center justify-center font-mono text-[10px] tracking-[0.05em] text-text-muted uppercase"
+            className="flex size-8 items-center justify-center font-body text-xs text-text-muted"
           >
             {label}
           </span>
@@ -124,7 +125,7 @@ export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopup
               onClick={() => onSelect(iso)}
               className={clsx(
                 "size-8 rounded-full font-body text-sm transition-colors",
-                "focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2",
+                "focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
                 isSelected
                   ? "bg-primary-container text-on-primary-container"
                   : "text-on-surface hover:bg-surface-elevated",
@@ -136,6 +137,6 @@ export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopup
           );
         })}
       </div>
-    </motion.div>
+    </m.div>
   );
 }

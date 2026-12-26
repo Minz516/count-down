@@ -1,44 +1,48 @@
 @import "tailwindcss";
 
-/* Design tokens (Obsidian Chronos).
-   Dark is the base set. The light set below is built from the same cool slate family
-   (one palette, one accent: slate blue) and applies when the OS prefers light unless the
-   user picked a theme explicitly (data-theme on <html>, set by the inline script in
-   app/layout.tsx and the toggle in components/ThemeToggle.tsx). Off-black and off-white
-   only, never pure #000 or #fff. */
+/* Design tokens (Filament).
+   The countdown is bent metal wire that heats up as a deadline comes closer, so the palette is what
+   you would see around it: cool steel and glass grounds, one ice accent for "far away", and the
+   amber and orange-red of hot metal for "soon" and "today". Colour always means distance in time.
+
+   Dark is the base set. The light set applies when the OS prefers light unless the user picked a
+   theme explicitly (data-theme on <html>, set by the inline script in app/layout.tsx and the toggle
+   in components/ThemeToggle.tsx). Off-black and off-white only, never pure #000 or #fff. */
 :root {
   color-scheme: dark;
-  --surface: #101319;
-  --surface-container-lowest: #0b0e14;
-  --surface-container-low: #191c22;
-  --surface-container: #1d2026;
-  --surface-container-high: #272a30;
-  --surface-container-highest: #32353b;
-  --surface-deep: #0f1115;
-  --surface-elevated: #252a31;
+  --surface: #10191c;
+  --surface-container-lowest: #080e10;
+  --surface-container-low: #121c1f;
+  --surface-container: #141f23;
+  --surface-container-high: #1b292e;
+  --surface-container-highest: #24353b;
+  --surface-deep: #0c1315;
+  --wire-shade: #070c0e;
+  --surface-elevated: #1a272c;
 
-  --on-surface: #e1e2ea;
-  --on-surface-variant: #c5c6cd;
-  --text-muted: #8d99ae;
-  --outline: #8e9197;
-  --outline-variant: #44474c;
-  --field-border: #646b75;
+  --on-surface: #e6eff1;
+  --on-surface-variant: #c0ced2;
+  --text-muted: #8fa3a9;
+  --outline: #7d9197;
+  --outline-variant: #33454b;
+  --field-border: #5f767d;
 
-  --primary: #bac7de;
-  --primary-container: #5c697d;
-  --on-primary: #243143;
-  --on-primary-container: #f1f4fa;
-  --secondary: #b9c8dd;
+  --primary: #a9dfec;
+  --primary-container: #b9e6f0;
+  --on-primary: #0b2229;
+  --on-primary-container: #0a1e24;
+  --secondary: #b5cdd4;
   --tertiary: #dfc29e;
 
   --error: #ffb4ab;
-  --error-container: #93000a;
-  --accent-warning: #e0a899;
+  --error-container: #7d1a14;
+  --accent-warning: #f0b39c;
 
-  /* Timeline urgency status colors (bounded set, always paired with a text label). */
-  --status-past: #7fb08a;
-  --status-today: #ff6b6f;
-  --status-soon: #e0b84f;
+  /* Temperature of a deadline (bounded set, always paired with a text label): amber in the last
+     week, orange-red on the day, cooled down afterwards. Far away uses --primary. */
+  --status-past: #9fb4b0;
+  --status-today: #ff7d57;
+  --status-soon: #ffb84d;
 }
 
 /* Light theme. Declared twice (OS preference, explicit choice) because CSS cannot share one
@@ -46,71 +50,73 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --surface: #f7f8fb;
-    --surface-container-lowest: #eef1f6;
-    --surface-container-low: #f3f5f9;
-    --surface-container: #fdfdfe;
-    --surface-container-high: #e8ecf2;
-    --surface-container-highest: #dde3eb;
-    --surface-deep: #f1f3f7;
-    --surface-elevated: #ffffff;
+    --surface: #edf2f3;
+    --surface-container-lowest: #f8fafb;
+    --surface-container-low: #eaf0f2;
+    --surface-container: #f3f7f8;
+    --surface-container-high: #dbe4e7;
+    --surface-container-highest: #cfdadd;
+    --surface-deep: #e4ebed;
+    --wire-shade: #0b1e25;
+    --surface-elevated: #fbfdfd;
 
-    --on-surface: #151a23;
-    --on-surface-variant: #3a4351;
-    --text-muted: #56627a;
-    --outline: #6b7585;
-    --outline-variant: #cdd4de;
-    --field-border: #737d8f;
+    --on-surface: #0f1d21;
+    --on-surface-variant: #2f4248;
+    --text-muted: #455a62;
+    --outline: #5f747b;
+    --outline-variant: #bccacf;
+    --field-border: #6a8087;
 
-    --primary: #3f506a;
-    --primary-container: #475770;
-    --on-primary: #f4f7fb;
-    --on-primary-container: #f7f9fc;
-    --secondary: #4a5a72;
+    --primary: #0f5a6c;
+    --primary-container: #12404c;
+    --on-primary: #f1fafc;
+    --on-primary-container: #eef9fb;
+    --secondary: #35525b;
     --tertiary: #7a5a2e;
 
-    --error: #b3261e;
-    --error-container: #fddad6;
-    --accent-warning: #9a4a3b;
+    --error: #a8261b;
+    --error-container: #f9d7d0;
+    --accent-warning: #96401f;
 
-    --status-past: #28683a;
-    --status-today: #c9252c;
-    --status-soon: #7d5a00;
+    --status-past: #47605a;
+    --status-today: #b0320c;
+    --status-soon: #7a4700;
   }
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --surface: #f7f8fb;
-  --surface-container-lowest: #eef1f6;
-  --surface-container-low: #f3f5f9;
-  --surface-container: #fdfdfe;
-  --surface-container-high: #e8ecf2;
-  --surface-container-highest: #dde3eb;
-  --surface-deep: #f1f3f7;
-  --surface-elevated: #ffffff;
+  --surface: #edf2f3;
+  --surface-container-lowest: #f8fafb;
+  --surface-container-low: #eaf0f2;
+  --surface-container: #f3f7f8;
+  --surface-container-high: #dbe4e7;
+  --surface-container-highest: #cfdadd;
+  --surface-deep: #e4ebed;
+  --wire-shade: #0b1e25;
+  --surface-elevated: #fbfdfd;
 
-  --on-surface: #151a23;
-  --on-surface-variant: #3a4351;
-  --text-muted: #56627a;
-  --outline: #6b7585;
-  --outline-variant: #cdd4de;
-  --field-border: #737d8f;
+  --on-surface: #0f1d21;
+  --on-surface-variant: #2f4248;
+  --text-muted: #455a62;
+  --outline: #5f747b;
+  --outline-variant: #bccacf;
+  --field-border: #6a8087;
 
-  --primary: #3f506a;
-  --primary-container: #475770;
-  --on-primary: #f4f7fb;
-  --on-primary-container: #f7f9fc;
-  --secondary: #4a5a72;
+  --primary: #0f5a6c;
+  --primary-container: #12404c;
+  --on-primary: #f1fafc;
+  --on-primary-container: #eef9fb;
+  --secondary: #35525b;
   --tertiary: #7a5a2e;
 
-  --error: #b3261e;
-  --error-container: #fddad6;
-  --accent-warning: #9a4a3b;
+  --error: #a8261b;
+  --error-container: #f9d7d0;
+  --accent-warning: #96401f;
 
-  --status-past: #28683a;
-  --status-today: #c9252c;
-  --status-soon: #7d5a00;
+  --status-past: #47605a;
+  --status-today: #b0320c;
+  --status-soon: #7a4700;
 }
 
 @theme inline {
@@ -145,23 +151,39 @@
   --color-status-today: var(--status-today);
   --color-status-soon: var(--status-soon);
 
-  --font-display: var(--font-hanken-grotesk);
-  --font-body: var(--font-manrope);
-  --font-mono: var(--font-jetbrains-mono);
+  --font-display: var(--font-google-sans-flex);
+  --font-body: var(--font-google-sans-flex);
+  /* Only for codes people copy (invite codes, tokens, commands). */
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 
-  /* THEME.md documents a DEFAULT: 0.5rem (8px) tier for buttons/inputs, distinct
-     from --radius-sm - without it, bare `rounded` (used on every button/input/
-     icon-button app-wide) silently fell back to Tailwind's own stock 0.25rem. */
-  --radius: 0.5rem;
-  --radius-sm: 0.25rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
+  /* Everything bends like the wire of the digits: controls are full pills, surfaces have generous
+     corners. Bare `rounded` is the tier for inputs and small icon buttons. */
+  --radius: 0.75rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+
+  --ease-wire: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html {
+  font-variation-settings: "ROND" 100;
   /* The fixed bottom tab bar (Nav.tsx, small screens) must never cover a focused or anchored element. */
+  scroll-padding-top: 5rem;
   scroll-padding-bottom: 5rem;
+}
+
+@layer base {
+  .font-display {
+    font-stretch: 118%;
+    letter-spacing: -0.012em;
+  }
+
+  /* Links underline with the same weight everywhere, text selection takes the accent. */
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 32%, transparent);
+  }
 }
 
 /* No double-tap-zoom delay on controls, and no default grey tap flash (they have their own
@@ -181,8 +203,632 @@ summary,
 body {
   background: var(--surface-deep);
   color: var(--on-surface);
-  transition: background-color 200ms ease, color 200ms ease;
 }
+
+/* ---- Heat: the one colour that changes with time (lib/heat.ts) ---- */
+
+/* Registered so a change of temperature fades instead of jumping. */
+@property --heat {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a9dfec;
+}
+.heat-scope {
+  transition: --heat 1200ms ease;
+}
+
+[data-heat="cold"] {
+  --heat: var(--primary);
+}
+[data-heat="warm"] {
+  --heat: var(--status-soon);
+}
+[data-heat="hot"] {
+  --heat: var(--status-today);
+}
+[data-heat="spent"] {
+  --heat: var(--status-past);
+}
+
+/* The light the digits throw into the room behind them. */
+.heat-light {
+  background:
+    radial-gradient(60% 70% at 28% 42%, color-mix(in srgb, var(--heat) 15%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 60% 0%, color-mix(in srgb, var(--on-surface) 5%, transparent), transparent 70%);
+}
+
+/* ---- Countdown digits (components/FilamentCountdown.tsx) ---- */
+
+.filament {
+  color: var(--heat);
+}
+
+.filament-stage {
+  container-type: inline-size;
+}
+.filament-units {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.25rem 3cqi;
+}
+
+/* --h is the height of a numeral's centre line; a cell adds room for the wire's thickness. */
+.filament-cell {
+  display: block;
+  width: calc(var(--h) * 0.93);
+  height: calc(var(--h) * 1.22);
+  font-size: calc(var(--h) * 1.32);
+  line-height: calc(var(--h) * 1.22);
+  font-weight: 400;
+  font-stretch: 110%;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Days change once a day, so the large number may be set tight; the ticking units keep fixed cells. */
+.filament-lead .filament-cell[data-digit="1"] {
+  width: calc(var(--h) * 0.66);
+}
+
+.filament[data-state="loading"] .filament-cell,
+.filament[data-state="wire"] .filament-cell {
+  color: transparent;
+}
+
+/* Sizes follow the width of the stage and the number of digits in the first unit. */
+.filament-units {
+  --lead: 34cqi;
+  --rest: 15.4cqi;
+}
+.filament-units[data-digits="1"],
+.filament-units[data-digits="2"] {
+  --lead: 49cqi;
+}
+.filament-units[data-digits="4"] {
+  --lead: 25.5cqi;
+}
+/* One line on phones: nine digits (a year in days) still fit. */
+.filament[data-one-row] .filament-units {
+  --lead: 10.4cqi;
+  --rest: 10.4cqi;
+}
+
+@container (min-width: 44rem) {
+  .filament .filament-units {
+    --lead: min(18.4cqi, 38svh);
+    --rest: min(6.9cqi, 14.2svh);
+  }
+  .filament .filament-units[data-digits="1"] {
+    --lead: min(26cqi, 42svh);
+    --rest: min(8.4cqi, 14svh);
+  }
+  .filament .filament-units[data-digits="2"] {
+    --lead: min(23cqi, 42svh);
+    --rest: min(7.8cqi, 14svh);
+  }
+  .filament .filament-units[data-digits="4"] {
+    --lead: min(14.4cqi, 38svh);
+  }
+}
+
+/* Pulled left so that the wire's edge, not its cell, lines up with the text above. */
+.filament-lead {
+  --h: var(--lead);
+  min-height: calc(var(--h) * 1.22 + 1.85rem);
+  margin-left: calc(var(--h) * -0.085);
+}
+.filament-rest {
+  --h: var(--rest);
+}
+
+.filament-unit {
+  display: block;
+  margin-top: 0.35rem;
+  padding-left: calc(var(--h) * 0.085);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+/* Elapsed time: the part that is over glows up to the present moment. --share is 0 to 1. */
+.elapsed-wire {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--heat) 18%, transparent),
+      var(--heat) calc(var(--share) * 100%),
+      transparent calc(var(--share) * 100%)
+    ),
+    var(--outline-variant);
+}
+.elapsed-wire::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--share) * 100%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--heat) 70%, var(--surface-elevated));
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--heat) 20%, transparent),
+    0 0 26px 4px color-mix(in srgb, var(--heat) 45%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+/* ---- Timeline (components/Timeline.tsx) ---- */
+
+/* One piece of the wire, from the middle of its node to the next node. */
+.rail {
+  position: absolute;
+  top: 1.75rem;
+  bottom: -1.75rem;
+  left: 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--heat-from) 75%, var(--outline-variant)),
+    color-mix(in srgb, var(--heat) 75%, var(--outline-variant))
+  );
+}
+.rail-node {
+  position: absolute;
+  top: 1.25rem;
+  left: 50%;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid var(--heat);
+  border-radius: 999px;
+  margin-left: -0.5rem;
+  background: var(--surface-deep);
+}
+[data-heat="hot"] > div > .rail-node {
+  background: var(--heat);
+  box-shadow: 0 0 22px 3px color-mix(in srgb, var(--heat) 55%, transparent);
+}
+
+.event-row {
+  position: relative;
+  container-type: inline-size;
+  border-radius: var(--radius-lg);
+  transition: background-color 200ms ease;
+}
+.event-row:has(.row-toggle[aria-expanded="true"]) {
+  background: var(--surface-container);
+}
+@media (hover: hover) {
+  .event-row:hover {
+    background: var(--surface-container);
+  }
+}
+
+/* The click area covers the whole row; other controls sit above it with z-10. */
+.row-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.row-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+.row-toggle:focus-visible {
+  outline: none;
+}
+.row-toggle:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.row-toggle-caret {
+  transition: rotate 300ms var(--ease-wire);
+}
+.row-toggle[aria-expanded="true"] .row-toggle-caret {
+  rotate: 180deg;
+}
+
+/* The week as a short wire; the day of the event is the hot part. */
+.week-day {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--outline-variant);
+}
+.week-day[data-lit="true"] {
+  flex: 1.8;
+  background: var(--heat);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--heat) 45%, transparent);
+}
+
+/* The straight wire of an empty dashboard and of the loading screen. */
+.straight-wire {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--heat) 35%, var(--wire-shade)),
+    color-mix(in srgb, var(--heat) 92%, white) 30%,
+    color-mix(in srgb, var(--heat) 45%, var(--wire-shade)) 52%,
+    color-mix(in srgb, var(--heat) 22%, var(--wire-shade)) 78%,
+    color-mix(in srgb, var(--heat) 60%, var(--wire-shade))
+  );
+}
+
+/* The same wire on an empty dashboard, drawn so that it can bend (components/PluckWire.tsx). */
+.pluck-wire {
+  display: block;
+  /* Room for the round ends, so they line up with the text. */
+  width: calc(100% - 14px);
+  margin-inline: 7px;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.pluck-wire [data-strand="edge"] {
+  stroke: color-mix(in srgb, var(--heat) 38%, var(--wire-shade));
+  stroke-width: 14px;
+}
+.pluck-wire [data-strand="body"] {
+  stroke: color-mix(in srgb, var(--heat) 62%, var(--wire-shade));
+  stroke-width: 8px;
+  translate: 0 -1.5px;
+}
+.pluck-wire [data-strand="shine"] {
+  stroke: color-mix(in srgb, var(--heat) 55%, white);
+  stroke-width: 2.5px;
+  translate: 0 -3px;
+}
+
+/* The countdown that stays while the page scrolls (components/DockedCountdown.tsx). */
+.dock {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  background: var(--surface);
+  translate: 0 -110%;
+  transition: translate 420ms var(--ease-wire);
+}
+.dock[data-docked="true"] {
+  translate: 0 0;
+}
+.dock-wire {
+  height: 3px;
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--heat) 20%, transparent),
+      var(--heat) calc(var(--share) * 100%),
+      transparent calc(var(--share) * 100%)
+    ),
+    var(--outline-variant);
+}
+
+/* ---- Controls ---- */
+
+@layer components {
+  .panel {
+    border-radius: var(--radius-lg);
+    background: var(--surface-container);
+  }
+
+  .icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      opacity 150ms ease,
+      scale 150ms ease;
+  }
+  .icon-button:hover {
+    color: var(--on-surface);
+    background: var(--surface-container-high);
+  }
+  .icon-button:active {
+    scale: 0.92;
+  }
+  .icon-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+  @media (min-width: 40rem) and (pointer: fine) {
+    .icon-button {
+      min-width: 2.25rem;
+      min-height: 2.25rem;
+    }
+  }
+
+  .field {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    background: var(--surface-container-lowest);
+    color: var(--on-surface);
+    font-size: 1rem;
+    transition: border-color 150ms ease;
+  }
+  .field::placeholder,
+  .field input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+  .field:focus-visible,
+  .field:focus-within {
+    border-color: var(--primary);
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  .menu-item {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+    color: var(--on-surface);
+    font-size: 0.9375rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .menu-item:hover {
+    background: var(--surface-container-highest);
+  }
+  .menu-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  .popover {
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--radius-lg);
+    background: var(--surface-elevated);
+    box-shadow: 0 24px 60px -20px color-mix(in srgb, var(--surface-container-lowest) 20%, rgb(4 10 12 / 60%));
+  }
+
+  .dialog-panel {
+    width: 100%;
+    padding: 1.5rem;
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--surface-container);
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .dialog-panel:focus-visible {
+    outline: none;
+  }
+  @media (min-width: 40rem) {
+    .dialog-panel {
+      padding: 1.75rem;
+      border-radius: var(--radius-xl);
+    }
+  }
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--surface-container-lowest) 72%, transparent);
+  backdrop-filter: blur(10px);
+}
+:root[data-theme="light"] .scrim {
+  background: color-mix(in srgb, var(--on-surface) 28%, transparent);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .scrim {
+    background: color-mix(in srgb, var(--on-surface) 28%, transparent);
+  }
+}
+
+/* Primary button: a piece of the same polished metal. On hover the light runs along it once. */
+.button-metal {
+  background-color: var(--primary-container);
+  background-image:
+    linear-gradient(100deg, transparent 38%, rgb(255 255 255 / 55%) 50%, transparent 62%),
+    linear-gradient(
+      color-mix(in srgb, var(--primary-container) 80%, white),
+      var(--primary-container) 45%,
+      color-mix(in srgb, var(--primary-container) 88%, black)
+    );
+  background-position:
+    130% 0,
+    0 0;
+  background-size:
+    260% 100%,
+    100% 100%;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button-metal {
+    transition:
+      background-position 0s,
+      scale 200ms ease;
+  }
+  .button-metal:hover {
+    background-position:
+      -40% 0,
+      0 0;
+    transition:
+      background-position 700ms ease,
+      scale 200ms ease;
+  }
+}
+
+/* Follows the pointer from tab to tab (components/Nav.tsx sets --x and --w). */
+.nav-pill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: -1;
+  width: var(--w, 0);
+  translate: var(--x, 0) 0;
+  border-radius: 999px;
+  background: var(--surface-container-high);
+  opacity: 0;
+  transition:
+    opacity 200ms ease,
+    translate 420ms var(--ease-wire),
+    width 420ms var(--ease-wire);
+}
+@media (hover: hover) {
+  nav:has(> a:hover) > .nav-pill {
+    opacity: 1;
+  }
+}
+
+/* Checklist tick: the box fills, then the mark draws itself. */
+.check {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 2px solid var(--field-border);
+  border-radius: 999px;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+.check::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--on-primary-container);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.4 9.4l3 3 6-6.6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 260ms var(--ease-wire);
+}
+.check:checked {
+  border-color: var(--primary-container);
+  background: var(--primary-container);
+}
+.check:checked::after {
+  clip-path: inset(0);
+}
+.check:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.todo-text {
+  text-decoration: line-through 1.5px transparent;
+  transition:
+    text-decoration-color 300ms ease,
+    color 300ms ease;
+}
+.todo-text[data-done="true"] {
+  color: var(--text-muted);
+  text-decoration-color: currentColor;
+}
+
+/* On/off setting (components/SquishSwitch.tsx). */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.switch-track {
+  position: relative;
+  display: block;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-container-highest);
+  box-shadow: inset 0 0 0 1.5px var(--field-border);
+  transition:
+    background-color 250ms ease,
+    box-shadow 250ms ease;
+}
+.switch-thumb {
+  position: absolute;
+  left: 0;
+  border-radius: 999px;
+  background: var(--on-surface-variant);
+  transition: background-color 250ms ease;
+}
+.switch[aria-checked="true"] .switch-track {
+  background: var(--primary-container);
+  box-shadow: inset 0 0 0 1.5px var(--primary-container);
+}
+.switch[aria-checked="true"] .switch-thumb {
+  background: var(--on-primary-container);
+}
+.switch:focus-visible {
+  outline: none;
+}
+.switch:focus-visible .switch-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.group-tile {
+  display: flex;
+  min-height: 9.5rem;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.375rem;
+  border-radius: var(--radius-xl);
+  background: var(--surface-container);
+  transition:
+    background-color 200ms ease,
+    translate 300ms var(--ease-wire);
+}
+.group-tile:hover {
+  background: var(--surface-container-high);
+  translate: 0 -3px;
+}
+.group-tile:active {
+  translate: 0 0;
+}
+.group-tile:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Sign-in: the form is a sheet laid over the edge of the room the digits light up. */
+.auth-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 1rem 3rem;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface-container);
+}
+@media (min-width: 64rem) {
+  .auth-sheet {
+    justify-content: center;
+    padding: 5rem 2.5rem 3rem;
+    border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+  }
+}
+
+/* ---- Motion ---- */
 
 /* Route content eases in (state transition: a new page replaced the old one). Transform and
    opacity only, and disabled entirely for reduced-motion users. */
@@ -197,14 +843,49 @@ body {
   }
 }
 
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@keyframes wire-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .content-rise {
-    animation: content-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: content-rise 420ms var(--ease-wire) both;
+  }
+  .popover {
+    animation: popover-in 220ms var(--ease-wire);
+    transform-origin: top right;
+  }
+  /* The timeline's wire runs on as it scrolls into view, piece by piece. */
+  @supports (animation-timeline: view()) {
+    .rail {
+      animation: wire-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 28%;
+      transform-origin: top;
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
   }
+}
+
+/* The theme switch opens the new theme as a circle from the button (components/ThemeToggle.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { CaretDown, CaretRight, Trash } from "@phosphor-icons/react/ssr";
-import { clsx } from "clsx";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { CaretDown, Plus, Trash } from "@phosphor-icons/react/ssr";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface } from "@/modules/auth/auth.interface";
@@ -14,23 +15,37 @@ import { useT } from "./LocaleProvider";
 interface TodoChecklistProps {
   event: EventDTO;
   initialTodos: TodoDTO[];
-  /** Controlled by the embedding card - clicking anywhere on the card toggles this, not just this header (see that card's onClick). */
+  /** Left end of the bar: date or repeat rule. */
+  summary: ReactNode;
+  /** Right end of the bar: the row's own buttons. They must sit above the click area (`relative z-10`). */
+  actions: ReactNode;
+  /** Shown above the items while the row is open. */
+  details?: ReactNode;
   expanded: boolean;
-  onToggleExpanded: () => void;
+  onExpandedChange: (expanded: boolean) => void;
 }
 
 /**
- * Self-contained, embeddable checklist widget
- * - owns its own item list, seeded from `initialTodos`, but not its
- * expand/collapse state: the embedding card (EventListItem/RecurringEventCard/
- * PastEventCard) owns that so the *entire card* can toggle it, not just this
- * header row. Mutations call `todosInterface` directly and update local state
- * instead of `router.refresh()`: todos don't affect sort order, urgency, or
- * anything else on the page, so there's nothing else to keep in
- * sync - unlike event CRUD, which DashboardClient's handlers refresh for.
+ * The lower part of an event row: a bar with summary, checklist toggle and actions, and under it the
+ * open checklist. The toggle is one real button whose click area is stretched over the whole row
+ * (`after:inset-0`, the row is `position: relative`), so the row opens wherever it is clicked while
+ * no control is nested inside another.
+ *
+ * Owns its item list, seeded from `initialTodos`. Mutations call `todosInterface` directly and update
+ * local state instead of `router.refresh()`: todos don't affect sort order, urgency, or anything else
+ * on the page - unlike event CRUD, which the dashboards refresh for.
  */
-export function TodoChecklist({ event, initialTodos, expanded, onToggleExpanded }: TodoChecklistProps) {
+export function TodoChecklist({
+  event,
+  initialTodos,
+  summary,
+  actions,
+  details,
+  expanded,
+  onExpandedChange,
+}: TodoChecklistProps) {
   const t = useT();
+  const panelId = useId();
   const [items, setItems] = useState(initialTodos);
   const [newContent, setNewContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -67,12 +82,21 @@ export function TodoChecklist({ event, initialTodos, expanded, onToggleExpanded 
   }
 
   async function handleToggle(todo: TodoDTO) {
-    const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
+    const replace = (next: TodoDTO) =>
+      setItems((current) => current.map((item) => (item.id === next.id ? next : item)));
 
-    const updated = await todosInterface.toggleTodo(supabase, user.id, todo.id, !todo.is_done);
-    setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    // Tick first, save second: the check mark must answer the tap, not the network.
+    replace({ ...todo, is_done: !todo.is_done });
+    setError(null);
+    try {
+      const supabase = createClient();
+      const user = await authInterface.getCurrentUser(supabase);
+      if (!user) throw new Error("Not signed in.");
+      replace(await todosInterface.toggleTodo(supabase, user.id, todo.id, !todo.is_done));
+    } catch {
+      replace(todo);
+      setError(t("error.generic"));
+    }
   }
 
   async function handleDelete(todo: TodoDTO) {
@@ -85,113 +109,127 @@ export function TodoChecklist({ event, initialTodos, expanded, onToggleExpanded 
   }
 
   return (
-    <div className="border-t border-primary-container/10">
-      {/* Also independently clickable (keyboard-focusable) - stopPropagation on both
-          click and keydown so this doesn't also fire the embedding card's own
-          onClick/onKeyDown (which toggles the same state) and cancel itself back out. */}
-      <button
-        type="button"
-        onClick={(clickEvent) => {
-          clickEvent.stopPropagation();
-          onToggleExpanded();
-        }}
-        onKeyDown={(keyEvent) => keyEvent.stopPropagation()}
-        aria-expanded={expanded}
-        className={clsx(
-          "flex min-h-11 w-full items-center gap-2 px-5 py-2.5 text-left transition-colors duration-150 hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:-outline-offset-2",
-          !expanded && "rounded-b-lg",
-        )}
-      >
-        {expanded ? (
-          <CaretDown aria-hidden="true" size={12} className="text-text-muted" />
-        ) : (
-          <CaretRight aria-hidden="true" size={12} className="text-text-muted" />
-        )}
-        <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
-          {isGroupEvent ? t("todo.you") : t("todo.checklist")}
-        </span>
-        {items.length > 0 && (
-          <span className="ml-auto rounded-full bg-primary/12 px-2 py-0.5 font-mono text-[11px] text-primary tabular-nums">
-            {doneCount}/{items.length}
-          </span>
-        )}
-      </button>
-
-      {expanded && (
-        // stopPropagation on click *and* keydown - clicking a checkbox, delete icon,
-        // or the add-item input must not also bubble up and collapse the card, and
-        // neither must typing a space or pressing Enter while typing a new item (the
-        // card's onKeyDown otherwise treats any bubbled Space/Enter as "toggle me").
-        <div
-          role="presentation"
-          className="flex flex-col gap-2 px-5 pb-4"
-          onClick={(clickEvent) => clickEvent.stopPropagation()}
-          onKeyDown={(keyEvent) => keyEvent.stopPropagation()}
-        >
-          {isGroupEvent && (
-            <p className="-mt-1 font-body text-xs text-text-muted italic">
-              {t("todo.privateNote")}
-            </p>
-          )}
-          {items.map((item) => (
-            <div key={item.id} className="group flex items-center gap-2">
-              <input
-                type="checkbox"
-                name="is_done"
-                aria-label={item.content}
-                checked={item.is_done}
-                onChange={() => handleToggle(item)}
-                className="size-4 shrink-0 rounded border-outline-variant bg-surface-container-lowest accent-primary-container"
-              />
-              <span
-                className={clsx(
-                  "min-w-0 flex-1 truncate font-body text-sm",
-                  item.is_done ? "text-text-muted line-through" : "text-on-surface",
-                )}
-              >
-                {item.content}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPendingDelete(item)}
-                aria-label={t("todo.deleteItem", { content: item.content })}
-                className="rounded p-3 text-text-muted transition-opacity hover:text-error focus-visible:opacity-100 sm:p-1 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
-              >
-                <Trash aria-hidden="true" size={13} />
-              </button>
-            </div>
-          ))}
-
-          <form onSubmit={handleAdd} className="flex items-center gap-2 pt-1">
-            <input
-              type="text"
-              value={newContent}
-              onChange={(inputEvent) => setNewContent(inputEvent.target.value)}
-              placeholder={t("todo.addPlaceholder")}
-              name="content"
-              aria-label={t("todo.newItem")}
-              autoComplete="off"
-              maxLength={500}
-              className="min-w-0 flex-1 rounded border border-field-border bg-surface-container-lowest px-2.5 py-1.5 font-body text-sm text-on-surface placeholder:text-text-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary/50"
-            />
-          </form>
-
-          {error && <p role="alert" className="font-body text-xs text-error">{error}</p>}
-
-          {pendingDelete && (
-            <ConfirmDialog
-              title={t("todo.deleteTitle")}
-              description={t("todo.deleteBody", { content: pendingDelete.content })}
-              onConfirm={() => {
-                const todo = pendingDelete;
-                setPendingDelete(null);
-                void handleDelete(todo);
-              }}
-              onCancel={() => setPendingDelete(null)}
-            />
-          )}
+    <div>
+      {/* Narrow rows (phones, the side column) give the summary a line of its own. */}
+      <div className="flex flex-wrap items-center gap-x-1 px-4 pb-2 @md:flex-nowrap @md:px-5">
+        <div className="min-w-0 basis-full font-body text-sm text-text-muted tabular-nums @md:flex-1 @md:basis-0">
+          {summary}
         </div>
-      )}
+
+        <button
+          type="button"
+          onClick={() => onExpandedChange(!expanded)}
+          aria-expanded={expanded}
+          aria-controls={expanded ? panelId : undefined}
+          className="row-toggle -ml-2.5 @md:ml-0"
+        >
+          <span>{isGroupEvent ? t("todo.you") : t("todo.checklist")}</span>
+          <span className="sr-only">: {event.name}</span>
+          {items.length > 0 && (
+            <span className="text-on-surface tabular-nums">
+              {doneCount}/{items.length}
+            </span>
+          )}
+          <CaretDown aria-hidden="true" size={14} weight="bold" className="row-toggle-caret" />
+        </button>
+
+        <div className="-mr-2.5 ml-auto @md:ml-0">{actions}</div>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <m.div
+            id={panelId}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+            className="relative z-10 overflow-hidden"
+          >
+            <div className="flex flex-col gap-3 px-4 pt-1 pb-4 @md:px-5 @md:pb-5">
+              {details}
+              {isGroupEvent && <p className="font-body text-sm text-text-muted">{t("todo.privateNote")}</p>}
+
+              {items.length > 0 && (
+                <ul className="flex flex-col">
+                  <AnimatePresence initial={false}>
+                    {items.map((item) => (
+                      <m.li
+                        key={item.id}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                        className="group/item flex items-start gap-1 overflow-hidden"
+                      >
+                        <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-3 py-2.5 sm:min-h-9 sm:py-1.5">
+                          <input
+                            type="checkbox"
+                            name="is_done"
+                            checked={item.is_done}
+                            onChange={() => void handleToggle(item)}
+                            className="check mt-0.5"
+                          />
+                          <span className="todo-text min-w-0 font-body text-base break-words" data-done={item.is_done}>
+                            {item.content}
+                          </span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(item)}
+                          aria-label={t("todo.deleteItem", { content: item.content })}
+                          className="icon-button hover:text-error focus-visible:opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100"
+                        >
+                          <Trash aria-hidden="true" size={16} />
+                        </button>
+                      </m.li>
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              )}
+
+              <form onSubmit={handleAdd} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newContent}
+                  onChange={(inputEvent) => setNewContent(inputEvent.target.value)}
+                  placeholder={t("todo.addPlaceholder")}
+                  name="content"
+                  aria-label={t("todo.newItem")}
+                  autoComplete="off"
+                  maxLength={500}
+                  className="field min-w-0 flex-1"
+                />
+                <button
+                  type="submit"
+                  disabled={submitting || !newContent.trim()}
+                  aria-label={t("todo.addItem")}
+                  className="icon-button border border-field-border disabled:opacity-40"
+                >
+                  <Plus aria-hidden="true" size={18} />
+                </button>
+              </form>
+
+              {error && <p role="alert" className="font-body text-sm text-error">{error}</p>}
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {pendingDelete && (
+          <ConfirmDialog
+            title={t("todo.deleteTitle")}
+            description={t("todo.deleteBody", { content: pendingDelete.content })}
+            onConfirm={() => {
+              const todo = pendingDelete;
+              setPendingDelete(null);
+              void handleDelete(todo);
+            }}
+            onCancel={() => setPendingDelete(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

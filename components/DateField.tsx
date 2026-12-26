@@ -80,7 +80,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
 
   return (
     <div className="relative">
-      <div className="flex w-full items-center gap-1 rounded border border-field-border bg-surface-container-lowest px-3 py-2 focus-within:border-primary">
+      <div className="field flex w-full items-center gap-1">
         <input
           ref={dayRef}
           name="day"
@@ -159,7 +159,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="shrink-0 rounded p-1 text-text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+          className="icon-button -my-3 -mr-3 shrink-0"
         >
           <CalendarBlank aria-hidden="true" size={18} />
         </button>

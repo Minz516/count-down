@@ -7,9 +7,7 @@ import { useT } from "./LocaleProvider";
 
 interface PastEventsSectionProps {
   events: EventDTO[];
-  todosByEvent?: Record<string, TodoDTO[]>;
-  /** false on the Group Dashboard - group event cards aren't expandable yet. */
-  showChecklist?: boolean;
+  todosByEvent: Record<string, TodoDTO[]>;
   onEdit: (event: EventDTO) => void;
   onDelete: (event: EventDTO) => void;
 }
@@ -24,8 +22,7 @@ interface PastEventsSectionProps {
  */
 export function PastEventsSection({
   events,
-  todosByEvent = {},
-  showChecklist = true,
+  todosByEvent,
   onEdit,
   onDelete,
 }: PastEventsSectionProps) {
@@ -34,14 +31,13 @@ export function PastEventsSection({
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">{t("dashboard.past")}</h2>
-      <div className="flex flex-col gap-2">
+      <h2 className="font-display text-xl font-semibold text-on-surface">{t("dashboard.past")}</h2>
+      <div className="-mx-4 flex flex-col gap-2">
         {events.map((event) => (
           <PastEventCard
             key={event.id}
             event={event}
             todos={todosByEvent[event.id] ?? []}
-            showChecklist={showChecklist}
             onEdit={onEdit}
             onDelete={onDelete}
           />

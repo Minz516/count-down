@@ -2,11 +2,10 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { Check, Copy, X } from "@phosphor-icons/react/ssr";
-import { motion } from "motion/react";
 import { createClient } from "@/lib/supabase/client";
-import { useDialog } from "@/lib/useDialog";
 import { apiTokensInterface, type CreatedApiTokenDTO } from "@/modules/apitokens/apitokens.interface";
 import { Button } from "./Button";
+import { Dialog } from "./Dialog";
 import { DateField } from "./DateField";
 import { useT } from "./LocaleProvider";
 
@@ -16,9 +15,6 @@ interface ApiTokenCreateDialogProps {
   onClose: () => void;
 }
 
-const inputClass =
-  "w-full rounded border border-field-border bg-surface-container-lowest px-3 py-2 font-body text-base text-on-surface placeholder:text-text-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary/50";
-
 /**
  * Two steps in one dialog: a form, then the one-time reveal of the plain token. The token lives only in this
  * component's state, so closing the dialog (which unmounts it) discards it: nothing is stored in Redux,
@@ -27,7 +23,6 @@ const inputClass =
 export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialogProps) {
   const t = useT();
   const titleId = useId();
-  const dialogRef = useDialog<HTMLDivElement>(onClose);
 
   const [name, setName] = useState("");
   const [expiryDate, setExpiryDate] = useState(""); // yyyy-mm-dd or ""
@@ -70,19 +65,7 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
     : "";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-surface-deep/70 px-4">
-      <motion.div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.98 }}
-        transition={{ duration: 0.15 }}
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-lg border border-primary-container/15 bg-surface-container p-6"
-      >
+    <Dialog labelledBy={titleId} onClose={onClose} className="max-w-lg">
         <div className="flex items-start justify-between">
           <h2 id={titleId} className="text-balance font-display text-xl font-semibold text-on-surface">
             {created ? t("tokens.shown.title") : t("tokens.dialog.title")}
@@ -91,7 +74,7 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
             type="button"
             onClick={onClose}
             aria-label={t("common.close")}
-            className="rounded p-3 text-text-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2 sm:p-1"
+            className="icon-button"
           >
             <X aria-hidden="true" size={20} />
           </button>
@@ -104,7 +87,7 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
             </p>
 
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+              <span className="font-body text-sm font-medium text-on-surface-variant">
                 {t("tokens.shown.tokenLabel")}
               </span>
               <code
@@ -142,7 +125,7 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
             <label className="flex flex-col gap-1.5">
-              <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+              <span className="font-body text-sm font-medium text-on-surface-variant">
                 {t("tokens.dialog.nameLabel")}
               </span>
               <input
@@ -155,12 +138,12 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
                 data-autofocus
                 maxLength={60}
                 required
-                className={inputClass}
+                className="field w-full"
               />
             </label>
 
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+              <span className="font-body text-sm font-medium text-on-surface-variant">
                 {t("tokens.dialog.expiryLabel")}
               </span>
               <DateField value={expiryDate} onChange={setExpiryDate} />
@@ -182,7 +165,6 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
             </div>
           </form>
         )}
-      </motion.div>
-    </div>
+    </Dialog>
   );
 }
