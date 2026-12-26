@@ -52,8 +52,8 @@ export const authService = {
 
   /**
    * Signs in with either an email or a username - an
-   * "@" is treated as an email; anything else is resolved to an email first via
-   * get_email_for_username() (supabase/schema.sql) before ever calling Supabase Auth.
+   * "@" is treated as an email; anything else is a username, which only the server can
+   * match to an account (supabase/functions/username-sign-in).
    */
   async signInWithIdentifier(supabase: SupabaseClient, identifier: string, password: string): Promise<void> {
     const trimmed = identifier.trim();
@@ -66,15 +66,7 @@ export const authService = {
       return;
     }
 
-    const email = await authRepository.resolveEmailForUsername(supabase, trimmed);
-    if (!email) {
-      // Deliberately generic - never confirm/deny whether a username exists, and
-      // never reach Supabase Auth with a non-email string (which would surface a
-      // distinct "invalid email format" error instead of this one).
-      throw new ValidationError("Invalid username/email or password.");
-    }
-
-    await authRepository.signInWithPassword(supabase, email, password);
+    await authRepository.signInWithUsername(supabase, trimmed, password);
   },
 
   /** `redirectTo` is supplied by the caller rather than constructed here, keeping this

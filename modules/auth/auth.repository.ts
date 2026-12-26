@@ -1,11 +1,27 @@
-import { isAuthRetryableFetchError, type SupabaseClient, type User } from "@supabase/supabase-js";
-import { AppError, NetworkError, NotAuthenticatedError } from "@/modules/shared/errors";
+import {
+  FunctionsFetchError,
+  FunctionsHttpError,
+  FunctionRegion,
+  isAuthRetryableFetchError,
+  type SupabaseClient,
+  type User,
+} from "@supabase/supabase-js";
+import { AppError, NetworkError, NotAuthenticatedError, ValidationError } from "@/modules/shared/errors";
 
 export type OAuthProvider = "google" | "discord" | "github";
 
+function toUsernameSignInError(error: unknown): AppError {
+  if (error instanceof FunctionsFetchError) return new NetworkError();
+  const status = error instanceof FunctionsHttpError ? (error.context as Response).status : 0;
+  if (status === 400 || status === 401) return new ValidationError("Invalid username/email or password.");
+  if (status === 403) return new AppError("auth_failed", "Email not confirmed");
+  if (status === 429) return new ValidationError("Too many attempts. Please wait a few minutes and try again.");
+  return new AppError("database_error", "The username-sign-in function failed.");
+}
+
 /**
  * All Supabase Auth calls live here - nothing outside this module calls
- * `supabase.auth.*` or `supabase.rpc("get_email_for_username", ...)` directly.
+ * `supabase.auth.*` or the `username-sign-in` Edge Function directly.
  * Business rules (username/password validation, username-or-email sign-in)
  * live in `auth.service.ts` - this file is data access only.
  */
@@ -13,6 +29,21 @@ export const authRepository = {
   async signInWithPassword(supabase: SupabaseClient, email: string, password: string): Promise<void> {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new AppError("auth_failed", error.message);
+  },
+
+  /** Goes through the username-sign-in Edge Function: the browser never learns the email of a
+   * username, and a wrong name and a wrong password get the same answer. */
+  async signInWithUsername(supabase: SupabaseClient, username: string, password: string): Promise<void> {
+    const { data, error } = await supabase.functions.invoke<{ access_token: string; refresh_token: string }>(
+      "username-sign-in",
+      // Next to the database. Left alone, Supabase picks the region nearest to the visitor, and the
+      // two requests the function makes then cross the sea.
+      { body: { username, password }, region: FunctionRegion.ApSoutheast1 },
+    );
+    if (error || !data) throw toUsernameSignInError(error);
+
+    const { error: sessionError } = await supabase.auth.setSession(data);
+    if (sessionError) throw new AppError("auth_failed", sessionError.message);
   },
 
   /** Returns whether a session was issued immediately - false when Supabase Auth's
@@ -57,12 +88,5 @@ export const authRepository = {
     } = await supabase.auth.getUser();
     if (user) return user;
     throw isAuthRetryableFetchError(error) ? new NetworkError() : new NotAuthenticatedError();
-  },
-
-  /** `null` if no profile matches - a pre-existing account (no `profiles` row) or a typo. */
-  async resolveEmailForUsername(supabase: SupabaseClient, username: string): Promise<string | null> {
-    const { data, error } = await supabase.rpc("get_email_for_username", { p_username: username });
-    if (error) throw new AppError("auth_failed", error.message);
-    return (data as string | null) ?? null;
   },
 };
