@@ -12,6 +12,8 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   : "*.supabase.co";
 
 const nextConfig: NextConfig = {
+  // Self-contained server for the Docker image only; Vercel and CI builds are unchanged.
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   images: {
     remotePatterns: [{ protocol: "https", hostname: supabaseHostname, pathname: "/storage/v1/object/public/**" }],
   },
