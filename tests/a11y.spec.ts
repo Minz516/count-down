@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // Signed-out screens are the only ones reachable without a real Supabase project. They cover the
 // shared building blocks (inputs, buttons, labels, focus, landmarks, color contrast) in both themes
 // at a desktop and a phone width, so a regression in those shows up here before it ships.
-const PAGES = ["/login", "/signup"] as const;
+const PAGES = ["/login", "/signup", "/forgot-password", "/reset-password", "/reset-password#token_hash=x"] as const;
 const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -22,6 +22,10 @@ for (const path of PAGES) {
         const page = await context.newPage();
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // Without a link the form gives way to another screen as soon as the page is ready.
+        if (path === "/reset-password") {
+          await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+        }
 
         const results = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

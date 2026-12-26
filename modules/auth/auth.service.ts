@@ -1,13 +1,32 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { authRepository, type OAuthProvider } from "./auth.repository";
-import { ValidationError } from "@/modules/shared/errors";
-import { isPasswordStrong } from "@/lib/passwordStrength";
+import { ResetLinkError, ValidationError } from "@/modules/shared/errors";
+import { isPasswordStrong, PASSWORD_RULE } from "@/lib/passwordStrength";
 
 export interface SignUpInput {
   username: string;
   email: string;
   password: string;
   confirmPassword: string;
+}
+
+interface NewPassword {
+  password: string;
+  confirmPassword: string;
+}
+
+export interface ResetPasswordInput extends NewPassword {
+  /** From the email link. `null` once the link was accepted, because it works only once. */
+  tokenHash: string | null;
+  /** Called when the link was accepted, even if saving the password fails after that. */
+  onLinkUsed: () => void;
+}
+
+// Checked here, not just in the form's live checklist - the service layer is the boundary that must
+// not trust its caller blindly (events.service.ts's assertValidInput follows the same rule).
+function assertNewPassword({ password, confirmPassword }: NewPassword): void {
+  if (password !== confirmPassword) throw new ValidationError("Passwords do not match.");
+  if (!isPasswordStrong(password)) throw new ValidationError(PASSWORD_RULE);
 }
 
 export const authService = {
@@ -25,17 +44,7 @@ export const authService = {
     if (!email) {
       throw new ValidationError("Email is required.");
     }
-    if (input.password !== input.confirmPassword) {
-      throw new ValidationError("Passwords do not match.");
-    }
-    // Re-checked here, not just in AuthForm.tsx's live checklist - the service layer is
-    // the boundary that must not trust its caller blindly (events.service.ts's
-    // assertValidInput follows the same rule).
-    if (!isPasswordStrong(input.password)) {
-      throw new ValidationError(
-        "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a special character.",
-      );
-    }
+    assertNewPassword(input);
 
     try {
       return await authRepository.signUp(supabase, email, input.password, username);
@@ -73,6 +82,41 @@ export const authService = {
    * module free of `window` references like the rest of it. */
   signInWithOAuth(supabase: SupabaseClient, provider: OAuthProvider, redirectTo: string): Promise<void> {
     return authRepository.signInWithOAuth(supabase, provider, redirectTo);
+  },
+
+  async requestPasswordReset(supabase: SupabaseClient, email: string): Promise<void> {
+    const trimmed = email.trim();
+    if (!trimmed) throw new ValidationError("Email is required.");
+    await authRepository.sendPasswordReset(supabase, trimmed);
+  },
+
+  /**
+   * `supabase` is a client of its own (createResetClient), so that neither the link nor a second try
+   * can touch the account this browser is signed in to. The rules are checked before the link is
+   * used, so a typing mistake never costs a new email.
+   */
+  async resetPassword(supabase: SupabaseClient, input: ResetPasswordInput): Promise<void> {
+    assertNewPassword(input);
+    if (input.tokenHash !== null) {
+      await authRepository.acceptResetLink(supabase, input.tokenHash);
+      input.onLinkUsed();
+    }
+    await authRepository.updatePassword(supabase, input.password);
+  },
+
+  /** Moves the session of the link to the site, unless somebody else is signed in there. */
+  async signInAfterReset(
+    supabase: SupabaseClient,
+    resetClient: SupabaseClient,
+  ): Promise<{ signedIn: true } | { signedIn: false; email: string }> {
+    const session = await authRepository.getSession(resetClient);
+    if (!session) throw new ResetLinkError();
+    const current = await authRepository.getSession(supabase);
+    if (current && current.user.id !== session.user.id) {
+      return { signedIn: false, email: session.user.email ?? "" };
+    }
+    await authRepository.startSession(supabase, session);
+    return { signedIn: true };
   },
 
   signOut(supabase: SupabaseClient): Promise<void> {

@@ -29,3 +29,31 @@ for (const path of ["/", "/groups", "/settings", "/api/mcp/extra", "/api/mcpx", 
     expect(target.replace(/\/$/, "")).toBe("/login");
   });
 }
+
+test("a signed-in browser is sent home from /login but may open the password pages", async () => {
+  const inOneHour = Math.floor(Date.now() / 1000) + 3600;
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const user = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated" };
+  const token = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user.id, exp: inOneHour })}.c2ln`;
+  const cookie = `sb-placeholder-auth-token=base64-${part({
+    access_token: token, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: inOneHour, user,
+  })}`;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json(user);
+  try {
+    const locationOf = async (path: string) =>
+      (await proxy(new NextRequest(url(path), { headers: { cookie } }))).headers.get("location");
+    expect(await locationOf("/login")).toBe(url("/"));
+    expect(await locationOf("/forgot-password")).toBeNull();
+    expect(await locationOf("/reset-password")).toBeNull();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+for (const path of ["/login", "/forgot-password", "/reset-password"]) {
+  test(`${path} opens without a session`, async () => {
+    const response = await proxy(new NextRequest(url(path)));
+    expect(response.headers.get("location")).toBeNull();
+  });
+}

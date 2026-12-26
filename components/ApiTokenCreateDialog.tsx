@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { Check, Copy, X } from "@phosphor-icons/react/ssr";
+import { Check } from "./icons/Check";
+import { Copy } from "./icons/Copy";
+import { X } from "./icons/X";
 import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { apiTokensInterface, type CreatedApiTokenDTO } from "@/modules/apitokens/apitokens.interface";

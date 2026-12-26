@@ -7,3 +7,8 @@ export function focusIfFinePointer(element: HTMLElement | null) {
     element.focus({ preventScroll: true });
   }
 }
+
+/** Ref callback for the heading of a view that replaced a form, so a screen reader starts there. */
+export function focusOnMount(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true });
+}

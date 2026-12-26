@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { scrubSecrets } from "@/lib/sentryOptions";
+import { scrubSecrets, sentryOptions } from "@/lib/sentryOptions";
 
 // The scrubber runs inside Sentry's beforeSend / beforeSendTransaction / beforeBreadcrumb hooks on
 // every runtime. It must redact Discord webhook URLs (secrets) and must never throw.
@@ -107,4 +107,22 @@ test.describe("MCP access tokens", () => {
     });
     expect(result?.message).toBe("cdt_[redacted] then https://discord.com/api/webhooks/[redacted]");
   });
+});
+
+test("redacts the secret of a password link, raw or encoded", () => {
+  const result = scrubSecrets({
+    request: { url: "https://example.com/reset-password#token_hash=pkce_ab12-CD" },
+    breadcrumbs: [{ data: { from: "/reset-password#token_hash=ab12cd&type=recovery" } }],
+    extra: { body: '{"type":"recovery","token_hash":"ab12cd"}', encoded: "%23token_hash%3Dab12cd" },
+  });
+
+  expect(result?.request.url).toBe("https://example.com/reset-password#token_hash=[redacted]");
+  expect(result?.breadcrumbs[0].data.from).toBe("/reset-password#token_hash=[redacted]&type=recovery");
+  expect(result?.extra).toEqual({ body: '{"type":"recovery","token_hash":"[redacted]"}', encoded: "%23token_hash%3D[redacted]" });
+});
+
+test("every hook of the SDK goes through the scrubber", () => {
+  for (const hook of ["beforeSend", "beforeSendTransaction", "beforeBreadcrumb"] as const) {
+    expect(sentryOptions[hook]).toBe(scrubSecrets);
+  }
 });

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Gear, Plus } from "@phosphor-icons/react/ssr";
+import { ArrowLeft } from "./icons/ArrowLeft";
+import { Gear } from "./icons/Gear";
+import { Plus } from "./icons/Plus";
 import { Button } from "./Button";
 import { NotificationBell } from "./NotificationBell";
 import { UserMenu } from "./UserMenu";

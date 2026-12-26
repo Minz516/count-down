@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { CalendarBlank } from "@phosphor-icons/react/ssr";
+import { CalendarBlank } from "./icons/CalendarBlank";
 import { clsx } from "clsx";
 import { CalendarPopup } from "./CalendarPopup";
 import { useT } from "./LocaleProvider";

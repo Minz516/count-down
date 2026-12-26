@@ -2,7 +2,10 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, PencilSimple, X } from "@phosphor-icons/react/ssr";
+import { Check } from "./icons/Check";
+import { Copy } from "./icons/Copy";
+import { PencilSimple } from "./icons/PencilSimple";
+import { X } from "./icons/X";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";

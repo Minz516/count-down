@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Gear, PencilSimple, SignOut } from "@phosphor-icons/react/ssr";
+import { Gear } from "./icons/Gear";
+import { PencilSimple } from "./icons/PencilSimple";
+import { SignOut } from "./icons/SignOut";
 import { Avatar } from "./Avatar";
 import { EditProfileModal } from "./EditProfileModal";
 import { LanguageMenuItem } from "./LanguageToggle";

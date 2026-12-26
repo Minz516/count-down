@@ -1,4 +1,4 @@
-import { Plus } from "@phosphor-icons/react/ssr";
+import { Plus } from "./icons/Plus";
 import { Button } from "./Button";
 import { PluckWire } from "./PluckWire";
 import { useT } from "./LocaleProvider";

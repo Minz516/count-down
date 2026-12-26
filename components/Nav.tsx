@@ -3,7 +3,10 @@
 import { useRef, type PointerEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Gear, Plus, User, UsersThree } from "@phosphor-icons/react/ssr";
+import { Gear } from "./icons/Gear";
+import { Plus } from "./icons/Plus";
+import { User } from "./icons/User";
+import { UsersThree } from "./icons/UsersThree";
 import { clsx } from "clsx";
 import { Button } from "./Button";
 import { LogoMark } from "./LogoMark";

@@ -7,7 +7,7 @@
  */
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import {
-  animate,
+  animateValue,
   useMotionValue,
   useReducedMotion,
   useSpring,
@@ -61,7 +61,16 @@ export function SquishSwitch({ checked, onChange, children }: SquishSwitchProps)
       x.jump(target);
       return;
     }
-    const controls = animate(x, target, { type: "spring", stiffness: 320, damping: 27, mass: 0.9 });
+    // Not `animate`: that one brings the engine for elements and sequences too, about 8 KB per page group.
+    const controls = animateValue({
+      keyframes: [x.get(), target],
+      velocity: x.getVelocity(),
+      type: "spring",
+      stiffness: 320,
+      damping: 27,
+      mass: 0.9,
+      onUpdate: (value: number) => x.set(value),
+    });
     return () => controls.stop();
   }, [checked, dragging, reduce, x]);
 

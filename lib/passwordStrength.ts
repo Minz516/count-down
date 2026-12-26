@@ -16,6 +16,9 @@ export const PASSWORD_REQUIREMENTS: PasswordRequirement[] = [
   { label: "One special character", test: (password) => /[^A-Za-z0-9]/.test(password) },
 ];
 
+export const PASSWORD_RULE =
+  "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a special character.";
+
 export function isPasswordStrong(password: string): boolean {
   return PASSWORD_REQUIREMENTS.every((requirement) => requirement.test(password));
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { PencilSimple, Trash } from "@phosphor-icons/react/ssr";
+import { PencilSimple } from "./icons/PencilSimple";
+import { Trash } from "./icons/Trash";
 import { clsx } from "clsx";
 import type { EventDTO } from "@/modules/events/events.interface";
 import { useT } from "./LocaleProvider";

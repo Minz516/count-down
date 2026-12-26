@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
-import { Moon, Sun } from "@phosphor-icons/react/ssr";
+import { Moon } from "./icons/Moon";
+import { Sun } from "./icons/Sun";
 import { useT } from "./LocaleProvider";
 
 type Theme = "light" | "dark";
