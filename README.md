@@ -79,6 +79,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run start` | Start the production server |
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Type-check only, faster than a full build |
+| `npm run test:unit` | Backend tests, no browser or build needed |
+| `npm run test:a11y` | Accessibility tests against the production build |
 
 ## Scheduled job (Discord digest + notifications)
 
@@ -103,7 +105,16 @@ Discord alert if a run fails.
 
 ## CI
 
-`.github/workflows/ci.yml` runs lint + build on every push/PR to `main`.
+On every pull request to `main` and every push to `main`:
+
+- `.github/workflows/frontend.yml` runs lint, the colour contrast check, the production build
+  (with the TypeScript check), the bundle size check and the accessibility tests.
+- `.github/workflows/backend.yml` runs `npm run test:unit`: SQL functions, MCP route, proxy and services.
+
+Vercel deploys every commit on `main` by itself. `.github/workflows/production-deploy.yml` waits for that
+deployment and fails when it fails. Set the repository variable `PRODUCTION_URL` to the address of the
+live site to have the sign-in page checked as well.
+
 `.github/workflows/backup.yml` runs a weekly `pg_dump` and uploads it as a 90-day GitHub
 Actions artifact; it needs a one-time `SUPABASE_DB_URL` repo secret (the direct connection
 string, not the pooler one).
