@@ -402,7 +402,7 @@ create policy "Users can view their own profile" on public.profiles
 -- (`supabase.auth.signUp({ options: { data: { username } } })`) into profiles.
 -- security definer so it can write to profiles despite that table having no
 -- insert policy of its own.
--- OAuth sign-in (Google/Facebook/Discord/GitHub) doesn't collect a username the way AuthForm.tsx's signup form does, so this
+-- OAuth sign-in (Google/Discord/GitHub) doesn't collect a username the way AuthForm.tsx's signup form does, so this
 -- derives one automatically for that path while leaving the username/password path (which
 -- always sets raw_user_meta_data->>'username') untouched.
 create or replace function public.handle_new_user()

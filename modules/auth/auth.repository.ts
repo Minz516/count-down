@@ -1,7 +1,7 @@
 import { isAuthRetryableFetchError, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { AppError, NetworkError, NotAuthenticatedError } from "@/modules/shared/errors";
 
-export type OAuthProvider = "google" | "facebook" | "discord" | "github";
+export type OAuthProvider = "google" | "discord" | "github";
 
 /**
  * All Supabase Auth calls live here - nothing outside this module calls

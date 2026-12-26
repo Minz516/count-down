@@ -8,7 +8,6 @@ import {
   Envelope,
   Eye,
   EyeSlash,
-  FacebookLogo,
   GithubLogo,
   GoogleLogo,
   LockKey,
@@ -28,7 +27,6 @@ import { ThemeIconButton } from "./ThemeToggle";
 
 const OAUTH_PROVIDERS: { provider: OAuthProvider; label: string; icon: React.ReactNode }[] = [
   { provider: "google", label: "Google", icon: <GoogleLogo aria-hidden="true" size={18} /> },
-  { provider: "facebook", label: "Facebook", icon: <FacebookLogo aria-hidden="true" size={18} /> },
   { provider: "discord", label: "Discord", icon: <DiscordLogo aria-hidden="true" size={18} /> },
   { provider: "github", label: "GitHub", icon: <GithubLogo aria-hidden="true" size={18} /> },
 ];
@@ -261,7 +259,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <h2 className="text-balance font-display text-3xl font-semibold text-on-surface">{t(copy.title)}</h2>
             <p className="mt-2 font-body text-base text-on-surface-variant">{t(copy.subtitle)}</p>
 
-            <div className="mt-6 grid grid-cols-2 gap-2">
+            <div className="mt-6 grid grid-cols-3 gap-2">
               {OAUTH_PROVIDERS.map(({ provider, label, icon }) => (
                 <Button
                   key={provider}
