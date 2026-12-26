@@ -56,7 +56,8 @@ export function LanguageButton() {
       className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-body text-sm text-text-muted transition-colors hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
     >
       <Translate aria-hidden="true" size={18} />
-      {t("lang.target")}
+      {/* The narrowest phones have no room for it beside the logo; the button keeps its spoken name. */}
+      <span className="max-[359px]:hidden">{t("lang.target")}</span>
     </button>
   );
 }

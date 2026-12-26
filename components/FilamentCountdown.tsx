@@ -182,7 +182,7 @@ export function FilamentCountdown({
             <>
               <Part part={parts.lead} lead />
               {parts.rest.length > 0 && (
-                <div className="flex items-end gap-[2.4cqi]">
+                <div className="flex items-end gap-[4cqi]">
                   {parts.rest.map((part) => (
                     <Part key={part.unit} part={part} />
                   ))}

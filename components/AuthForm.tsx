@@ -224,7 +224,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       <AuthCountdown>
         <div className="flex items-center gap-2.5">
           <LogoMark size={36} />
-          <h1 translate="no" className="font-display text-2xl font-semibold text-on-surface">Countdown</h1>
+          <h1 translate="no" className="font-display text-xl font-semibold text-on-surface sm:text-2xl">Countdown</h1>
         </div>
       </AuthCountdown>
 

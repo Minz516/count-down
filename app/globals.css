@@ -250,7 +250,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 1.25rem 3cqi;
+  /* Where the units wrap (phones), a name must stay closer to its own number than to the row below. */
+  gap: 2rem 4cqi;
 }
 
 /* --h is the height of a numeral's centre line; a cell adds room for the wire's thickness. */
@@ -276,59 +277,66 @@ body {
   color: transparent;
 }
 
-/* Sizes follow the width of the stage and the number of digits in the first unit. */
+/* Sizes follow the width of the stage and the number of digits in the first unit. The first unit leads,
+   but stays under twice the others, and the names of the units (--label) are read together with them. */
 .filament-units {
-  --lead: 34cqi;
-  --rest: 15.4cqi;
+  --lead: 27cqi;
+  --rest: 15cqi;
+  --label: clamp(1rem, 0.6rem + 2.2cqi, 1.5rem);
 }
 .filament-units[data-digits="1"],
 .filament-units[data-digits="2"] {
-  --lead: 49cqi;
+  --lead: 30cqi;
 }
 .filament-units[data-digits="4"] {
-  --lead: 25.5cqi;
+  --lead: 23cqi;
 }
-/* One line on phones: nine digits (a year in days) still fit. */
-.filament[data-one-row] .filament-units {
-  --lead: 10.4cqi;
-  --rest: 10.4cqi;
+@container not (min-width: 44rem) {
+  /* One line on phones: nine digits (a year in days) still fit. */
+  .filament[data-one-row] .filament-units {
+    --lead: 10cqi;
+    --rest: 10cqi;
+    --label: clamp(0.875rem, 4.4cqi, 1.25rem);
+  }
 }
 
 @container (min-width: 44rem) {
   .filament .filament-units {
-    --lead: min(18.4cqi, 38svh);
-    --rest: min(6.9cqi, 14.2svh);
+    --lead: min(13cqi, 27svh);
+    --rest: min(7.4cqi, 15.4svh);
   }
-  .filament .filament-units[data-digits="1"] {
-    --lead: min(26cqi, 42svh);
-    --rest: min(8.4cqi, 14svh);
-  }
+  .filament .filament-units[data-digits="1"],
   .filament .filament-units[data-digits="2"] {
-    --lead: min(23cqi, 42svh);
-    --rest: min(7.8cqi, 14svh);
+    --lead: min(14.4cqi, 27svh);
+    --rest: min(8cqi, 15svh);
   }
   .filament .filament-units[data-digits="4"] {
-    --lead: min(14.4cqi, 38svh);
+    --lead: min(11.6cqi, 27svh);
+    --rest: min(7cqi, 16.3svh);
   }
 }
 
 /* Pulled left so that the wire's edge, not its cell, lines up with the text above. */
 .filament-lead {
   --h: var(--lead);
-  min-height: calc(var(--h) * 1.22 + 1.85rem);
+  min-height: calc(var(--h) * 1.18 + 0.75rem + var(--label) * 1.35);
   margin-left: calc(var(--h) * -0.085);
 }
 .filament-rest {
   --h: var(--rest);
 }
 
+/* Centred under its own number. The margin takes back the taller cell of a larger number, so that all
+   numbers stand on one line and all names on another. */
 .filament-unit {
   display: block;
-  margin-top: 0.35rem;
-  padding-left: calc(var(--h) * 0.085);
-  color: var(--text-muted);
-  font-size: 0.9375rem;
-  line-height: 1.5rem;
+  margin-top: calc(0.75rem - var(--h) * 0.04);
+  color: var(--on-surface);
+  font-size: var(--label);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* Elapsed time: the part that is over glows up to the present moment. --share is 0 to 1. */
