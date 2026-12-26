@@ -7,12 +7,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
 }
 
-// No shadows, active state is a scale press, contrast verified per variant.
+// Contrast verified per variant (npm run check:contrast). `button-metal` is in app/globals.css.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-primary-container text-on-primary-container hover:bg-primary-container/90",
-  ghost:
-    "bg-transparent text-primary border border-primary-container/30 hover:border-primary-container/60",
-  danger: "bg-transparent text-error border border-error/40 hover:border-error/70",
+  primary: "button-metal text-on-primary-container",
+  ghost: "border border-field-border/60 text-on-surface hover:border-primary hover:bg-surface-container-high",
+  danger: "border border-error/50 text-error hover:border-error hover:bg-error/10",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -23,10 +22,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       className={clsx(
-        "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded px-4 py-2 sm:min-h-10",
-        "font-body text-sm font-medium transition-[transform,background-color,border-color] duration-150",
-        "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
-        "focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2",
+        "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2 sm:min-h-10",
+        "font-body text-sm font-semibold transition-[scale,background-color,border-color,background-position] duration-200",
+        "active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
+        "focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
         VARIANT_CLASSES[variant],
         className,
       )}

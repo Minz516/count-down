@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Gear, PencilSimple, SignOut } from "@phosphor-icons/react/ssr";
 import { Avatar } from "./Avatar";
 import { EditProfileModal } from "./EditProfileModal";
 import { LanguageMenuItem } from "./LanguageToggle";
+import { MenuPanel } from "./MenuPanel";
 import { ThemeMenuItem } from "./ThemeToggle";
 import { createClient } from "@/lib/supabase/client";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { notificationsCleared } from "@/lib/store/notificationsSlice";
 import { fetchSession, profileUpdated, sessionCleared } from "@/lib/store/sessionSlice";
 import { authInterface } from "@/modules/auth/auth.interface";
+import { useMenu } from "@/lib/useMenu";
 import { useT } from "./LocaleProvider";
 
 /**
@@ -31,38 +33,17 @@ export function UserMenu() {
   const t = useT();
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const [open, setOpen] = useState(false);
+  const { containerRef, open, toggle, close } = useMenu<HTMLDivElement>({ focusFirst: true });
   const [editOpen, setEditOpen] = useState(false);
   const userId = useAppSelector((state) => state.session.userId);
   const profile = useAppSelector((state) => state.session.profile);
   const status = useAppSelector((state) => state.session.status);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (status === "idle") {
       void dispatch(fetchSession());
     }
   }, [status, dispatch]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function handlePointerDown(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
 
   async function handleLogout() {
     const supabase = createClient();
@@ -79,58 +60,53 @@ export function UserMenu() {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
         aria-label={t("nav.accountMenu")}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="rounded-full p-2.5 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+        className="rounded-full p-2 transition-[scale] duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       >
-        <Avatar src={profile?.avatar_url ?? null} alt="" size={26} />
+        <Avatar src={profile?.avatar_url ?? null} alt="" size={30} />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-lg border border-primary-container/15 bg-surface-elevated py-1"
+      <MenuPanel open={open} className="mt-1 w-60 p-1.5">
+        {profile && (
+          <p className="truncate px-3 py-2 font-body text-sm text-text-muted">{profile.username}</p>
+        )}
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            close();
+            setEditOpen(true);
+          }}
+          className="menu-item"
         >
-          {profile && (
-            <p className="truncate px-3 py-1.5 font-body text-xs text-text-muted">{profile.username}</p>
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              setEditOpen(true);
-            }}
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container"
-          >
-            <PencilSimple aria-hidden="true" size={16} />
-            {t("menu.editProfile")}
-          </button>
-          {/* Settings lives in the menu on small screens, where the header has no room for a gear. */}
-          <Link
-            href="/settings"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container sm:hidden"
-          >
-            <Gear aria-hidden="true" size={16} />
-            {t("nav.settings")}
-          </Link>
-          <ThemeMenuItem onSelect={() => setOpen(false)} />
-          <LanguageMenuItem onSelect={() => setOpen(false)} />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handleLogout}
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container"
-          >
-            <SignOut aria-hidden="true" size={16} />
-            {t("menu.logOut")}
-          </button>
-        </div>
-      )}
+          <PencilSimple aria-hidden="true" size={16} />
+          {t("menu.editProfile")}
+        </button>
+        {/* Settings lives in the menu on small screens, where the header has no room for a gear. */}
+        <Link
+          href="/settings"
+          role="menuitem"
+          onClick={close}
+          className="menu-item sm:hidden"
+        >
+          <Gear aria-hidden="true" size={16} />
+          {t("nav.settings")}
+        </Link>
+        <ThemeMenuItem onSelect={close} />
+        <LanguageMenuItem onSelect={close} />
+        <button
+          type="button"
+          role="menuitem"
+          onClick={handleLogout}
+          className="menu-item"
+        >
+          <SignOut aria-hidden="true" size={16} />
+          {t("menu.logOut")}
+        </button>
+      </MenuPanel>
 
       {editOpen && userId && (
         <EditProfileModal

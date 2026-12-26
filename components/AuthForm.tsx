@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -16,12 +15,15 @@ import {
   User,
 } from "@phosphor-icons/react/ssr";
 import { clsx } from "clsx";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface, type OAuthProvider } from "@/modules/auth/auth.interface";
 import { PASSWORD_REQUIREMENTS } from "@/lib/passwordStrength";
+import { AuthCountdown } from "./AuthCountdown";
 import { Button } from "./Button";
 import { LanguageButton } from "./LanguageToggle";
 import { useT } from "./LocaleProvider";
+import { LogoMark } from "./LogoMark";
 import { ThemeIconButton } from "./ThemeToggle";
 
 const OAUTH_PROVIDERS: { provider: OAuthProvider; label: string; icon: React.ReactNode }[] = [
@@ -54,8 +56,6 @@ const COPY = {
   },
 } as const;
 
-const inputWrapClass =
-  "flex min-h-11 items-center gap-2 rounded border border-field-border bg-surface-container-lowest px-3 py-2 focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary/50";
 const inputClass =
   "w-full bg-transparent font-body text-base text-on-surface placeholder:text-text-muted focus:outline-none";
 
@@ -70,10 +70,10 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+      <span className="font-body text-sm font-medium text-on-surface-variant">
         {label}
       </span>
-      <div className={inputWrapClass}>
+      <div className="field flex items-center gap-2.5">
         {icon}
         {children}
       </div>
@@ -113,7 +113,7 @@ function PasswordField({
         type="button"
         onClick={() => setVisible((current) => !current)}
         aria-label={visible ? t("auth.hidePassword") : t("auth.showPassword")}
-        className="shrink-0 rounded p-2 text-text-muted transition-colors hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+        className="icon-button -my-3 -mr-3 shrink-0"
       >
         {visible ? <EyeSlash aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
       </button>
@@ -199,7 +199,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
       setSubmitting(false);
       return;
     }
@@ -216,33 +216,34 @@ export function AuthForm({ mode }: AuthFormProps) {
       // further redirect/loading-state handling needed here.
       await authInterface.signInWithOAuth(supabase, provider, `${window.location.origin}/auth/callback`);
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     }
   }
 
   return (
-    <main id="main" className="relative flex min-h-dvh flex-col items-center justify-center px-4">
-      <div className="absolute top-3 right-3 flex items-center gap-1 sm:top-5 sm:right-6">
+    <main id="main" className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(27rem,34rem)]">
+      <AuthCountdown>
+        <div className="flex items-center gap-2.5">
+          <LogoMark size={36} />
+          <h1 translate="no" className="font-display text-xl font-semibold text-on-surface sm:text-2xl">Countdown</h1>
+        </div>
+      </AuthCountdown>
+
+      <div className="absolute top-3 right-2 z-10 flex items-center gap-1 sm:top-5 sm:right-6">
         <LanguageButton />
         <ThemeIconButton />
       </div>
-      <div className="mb-8 flex flex-col items-center text-center">
-        <div className="mb-3 flex items-center gap-2.5">
-          <Image src="/logo.png" alt="" width={36} height={36} priority className="rounded-lg" />
-          <h1 translate="no" className="font-display text-2xl font-bold text-on-surface">Countdown</h1>
-        </div>
-        <p className="font-body text-sm text-text-muted">{t("auth.tagline")}</p>
-      </div>
 
-      <div className="w-full max-w-sm rounded-lg border border-primary-container/15 bg-surface-container p-6">
+      <div className="auth-sheet">
+        <div className="mx-auto w-full max-w-sm">
         {needsEmailConfirmation ? (
           <>
             <div className="flex flex-col items-center gap-3 text-center">
-              <span className="flex size-12 items-center justify-center rounded-full bg-primary-container/15 text-primary">
+              <span className="flex size-12 items-center justify-center rounded-full bg-surface-container-high text-primary">
                 <Envelope aria-hidden="true" size={24} />
               </span>
               <div>
-                <h2 className="text-balance font-display text-lg font-semibold text-on-surface">{t("auth.checkEmail.title")}</h2>
+                <h2 className="text-balance font-display text-2xl font-semibold text-on-surface">{t("auth.checkEmail.title")}</h2>
                 <p className="mt-1 font-body text-sm text-text-muted">
                   {t("auth.checkEmail.before")} <span className="text-on-surface">{email}</span>.{" "}
                   {t("auth.checkEmail.after")}
@@ -257,8 +258,8 @@ export function AuthForm({ mode }: AuthFormProps) {
           </>
         ) : (
           <>
-            <h2 className="text-balance font-display text-lg font-semibold text-on-surface">{t(copy.title)}</h2>
-            <p className="mt-1 font-body text-sm text-text-muted">{t(copy.subtitle)}</p>
+            <h2 className="text-balance font-display text-3xl font-semibold text-on-surface">{t(copy.title)}</h2>
+            <p className="mt-2 font-body text-base text-on-surface-variant">{t(copy.subtitle)}</p>
 
             <div className="mt-6 grid grid-cols-2 gap-2">
               {OAUTH_PROVIDERS.map(({ provider, label, icon }) => (
@@ -277,7 +278,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
             <div className="mt-6 flex items-center gap-3">
               <span className="h-px flex-1 bg-outline-variant" />
-              <span className="font-mono text-xs text-text-muted uppercase">{t("auth.or")}</span>
+              <span className="font-body text-sm text-text-muted">{t("auth.or")}</span>
               <span className="h-px flex-1 bg-outline-variant" />
             </div>
 
@@ -370,6 +371,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             </p>
           </>
         )}
+        </div>
       </div>
     </main>
   );

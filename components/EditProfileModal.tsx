@@ -1,13 +1,13 @@
 "use client";
 
 import { useId, useEffect, useRef, useState, type FormEvent } from "react";
-import { motion } from "motion/react";
 import { X } from "@phosphor-icons/react/ssr";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
+import { Dialog } from "./Dialog";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { profilesInterface, type ProfileDTO } from "@/modules/profiles/profiles.interface";
-import { useDialog } from "@/lib/useDialog";
 import { useT } from "./LocaleProvider";
 
 interface EditProfileModalProps {
@@ -16,9 +16,6 @@ interface EditProfileModalProps {
   onClose: () => void;
   onSaved: (profile: ProfileDTO) => void;
 }
-
-const inputClass =
-  "w-full rounded border border-field-border bg-surface-container-lowest px-3 py-2 font-body text-base text-on-surface placeholder:text-text-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary/50";
 
 /** Username + avatar upload, opened from UserMenu.tsx's "Edit profile" item. */
 export function EditProfileModal({ userId, initialProfile, onClose, onSaved }: EditProfileModalProps) {
@@ -72,35 +69,22 @@ export function EditProfileModal({ userId, initialProfile, onClose, onSaved }: E
       onSaved(updated);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
       setSaving(false);
     }
   }
 
   const titleId = useId();
-  const dialogRef = useDialog<HTMLDivElement>(onClose);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-surface-deep/70 px-4">
-      <motion.div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.98 }}
-        transition={{ duration: 0.15 }}
-        className="w-full max-w-sm rounded-lg border border-primary-container/15 bg-surface-container p-6"
-      >
+    <Dialog labelledBy={titleId} onClose={onClose} className="max-w-sm">
         <div className="flex items-start justify-between">
           <h2 id={titleId} className="text-balance font-display text-lg font-semibold text-on-surface">{t("profile.title")}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("common.close")}
-            className="rounded p-3 text-text-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+            className="icon-button"
           >
             <X aria-hidden="true" size={20} />
           </button>
@@ -123,7 +107,7 @@ export function EditProfileModal({ userId, initialProfile, onClose, onSaved }: E
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+            <span className="font-body text-sm font-medium text-on-surface-variant">
               {t("common.username")}
             </span>
             <input
@@ -135,7 +119,7 @@ export function EditProfileModal({ userId, initialProfile, onClose, onSaved }: E
               autoCapitalize="none"
               required
               autoComplete="username"
-              className={inputClass}
+              className="field w-full"
             />
           </label>
 
@@ -150,7 +134,6 @@ export function EditProfileModal({ userId, initialProfile, onClose, onSaved }: E
             </Button>
           </div>
         </form>
-      </motion.div>
-    </div>
+    </Dialog>
   );
 }

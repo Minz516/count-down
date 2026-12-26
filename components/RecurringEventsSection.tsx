@@ -7,9 +7,7 @@ import { useT } from "./LocaleProvider";
 
 interface RecurringEventsSectionProps {
   events: EventDTO[];
-  todosByEvent?: Record<string, TodoDTO[]>;
-  /** false on the Group Dashboard - group event cards aren't expandable yet. */
-  showChecklist?: boolean;
+  todosByEvent: Record<string, TodoDTO[]>;
   onEdit: (event: EventDTO) => void;
   onDelete: (event: EventDTO) => void;
 }
@@ -17,8 +15,7 @@ interface RecurringEventsSectionProps {
 /** Pinned separately from the Timeline; does not participate in its sort order. */
 export function RecurringEventsSection({
   events,
-  todosByEvent = {},
-  showChecklist = true,
+  todosByEvent,
   onEdit,
   onDelete,
 }: RecurringEventsSectionProps) {
@@ -27,14 +24,13 @@ export function RecurringEventsSection({
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-balance font-display text-xl font-medium text-on-surface">{t("dashboard.recurring")}</h2>
-      <div className="flex flex-col gap-3">
+      <h2 className="font-display text-xl font-semibold text-on-surface">{t("dashboard.recurring")}</h2>
+      <div className="-mx-4 flex flex-col gap-3">
         {events.map((event) => (
           <RecurringEventCard
             key={event.id}
             event={event}
             todos={todosByEvent[event.id] ?? []}
-            showChecklist={showChecklist}
             onEdit={onEdit}
             onDelete={onDelete}
           />

@@ -5,16 +5,12 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence } from "motion/react";
 import { GroupNav } from "./GroupNav";
 import { GroupSettingsModal } from "./GroupSettingsModal";
-import { HeroCountdownCard } from "./HeroCountdownCard";
-import { Timeline } from "./Timeline";
-import { RecurringEventsSection } from "./RecurringEventsSection";
-import { PastEventsSection } from "./PastEventsSection";
+import { EventsBoard } from "./EventsBoard";
 import { EventForm } from "./EventForm";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { EmptyState } from "./EmptyState";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface } from "@/modules/auth/auth.interface";
-import { eventsInterface, getEventStatus } from "@/modules/events/events.interface";
+import { eventsInterface } from "@/modules/events/events.interface";
 import type { EventDTO, EventInput } from "@/modules/events/events.interface";
 import type { GroupDTO, GroupMemberDTO, GroupSettingsDTO } from "@/modules/groups/groups.interface";
 import type { TodoDTO } from "@/modules/todos/todos.interface";
@@ -40,12 +36,8 @@ type ModalState =
 /**
  * Group Dashboard - same shape as DashboardClient.tsx, scoped to one group
  * instead of the signed-in user.
- * Group event cards are expandable too now:
- * `Timeline`/`RecurringEventsSection`/`PastEventsSection` all default
- * `showChecklist` to `true`, so this component no longer overrides it to
- * `false`. Each member's checklist is their own (`TodoChecklist`'s existing
- * per-user scoping via `todosInterface`, unchanged from Milestone 1) - see
- * `TodoChecklist.tsx`'s group-labeling note for how it stays visibly personal.
+ * Each member's checklist is their own (`todosInterface` scopes it per user) - see
+ * `TodoChecklist.tsx`'s group note for how it stays visibly personal.
  */
 export function GroupDashboardClient({
   group,
@@ -64,8 +56,7 @@ export function GroupDashboardClient({
 
   async function handleCreate(input: EventInput) {
     const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
+    const user = await authInterface.requireUser(supabase);
 
     await eventsInterface.createGroupEvent(supabase, user.id, group.id, input);
     setModal(null);
@@ -86,11 +77,6 @@ export function GroupDashboardClient({
     router.refresh();
   }
 
-  const hasAnyEvents = initialEvents.length > 0 || initialRecurringEvents.length > 0;
-
-  const activeEvents = initialEvents.filter((event) => getEventStatus(event.deadline).status !== "past");
-  const pastEvents = initialEvents.filter((event) => getEventStatus(event.deadline).status === "past");
-
   return (
     <div className="min-h-dvh">
       <GroupNav
@@ -100,49 +86,16 @@ export function GroupDashboardClient({
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main id="main" className="content-rise mx-auto grid max-w-[1120px] gap-10 px-4 pt-8 pb-12 sm:px-8 sm:pb-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-12 lg:px-12">
-        {!hasAnyEvents ? (
-          <div className="lg:col-span-2">
-            <EmptyState onAddEvent={() => setModal({ type: "add" })} />
-          </div>
-        ) : (
-          <>
-            {initialNearestEvent && (
-              <div className="lg:sticky lg:top-8">
-                <HeroCountdownCard event={initialNearestEvent} />
-              </div>
-            )}
-
-            <div className={`flex min-w-0 flex-col gap-12 ${initialNearestEvent ? "" : "lg:col-span-2"}`}>
-
-            {activeEvents.length > 0 && (
-              <section className="flex flex-col gap-4">
-                <h2 className="text-balance font-display text-xl font-medium text-on-surface">{t("dashboard.timeline")}</h2>
-                <Timeline
-                  events={activeEvents}
-                  todosByEvent={initialTodosByEvent}
-                  onEdit={(event) => setModal({ type: "edit", event })}
-                  onDelete={(event) => setModal({ type: "delete", event })}
-                />
-              </section>
-            )}
-
-            <RecurringEventsSection
-              events={initialRecurringEvents}
-              todosByEvent={initialTodosByEvent}
-              onEdit={(event) => setModal({ type: "edit", event })}
-              onDelete={(event) => setModal({ type: "delete", event })}
-            />
-
-            <PastEventsSection
-              events={pastEvents}
-              todosByEvent={initialTodosByEvent}
-              onEdit={(event) => setModal({ type: "edit", event })}
-              onDelete={(event) => setModal({ type: "delete", event })}
-            />
-            </div>
-          </>
-        )}
+      <main id="main">
+        <EventsBoard
+          events={initialEvents}
+          recurringEvents={initialRecurringEvents}
+          nearestEvent={initialNearestEvent}
+          todosByEvent={initialTodosByEvent}
+          onAdd={() => setModal({ type: "add" })}
+          onEdit={(event) => setModal({ type: "edit", event })}
+          onDelete={(event) => setModal({ type: "delete", event })}
+        />
       </main>
 
       <AnimatePresence>

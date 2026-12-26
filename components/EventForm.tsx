@@ -2,10 +2,11 @@
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "@phosphor-icons/react/ssr";
-import { motion } from "motion/react";
 import { Button } from "./Button";
-import { DateField } from "./DateField";
+import { Dialog } from "./Dialog";
+import { DateField, hasInvalidDate } from "./DateField";
 import { TimeField } from "./TimeField";
+import { errorText } from "@/lib/errorText";
 import {
   dayOfWeekLabel,
   fromDateTimeParts,
@@ -13,7 +14,7 @@ import {
   toDateTimeParts,
 } from "@/lib/dateFormat";
 import type { DayOfWeek, EventDTO, EventInput } from "@/modules/events/events.interface";
-import { useDialog } from "@/lib/useDialog";
+import { SquishSwitch } from "./SquishSwitch";
 import { useLocale, useT } from "./LocaleProvider";
 
 interface EventFormProps {
@@ -22,13 +23,10 @@ interface EventFormProps {
   onCancel: () => void;
 }
 
-const inputClass =
-  "w-full rounded border border-field-border bg-surface-container-lowest px-3 py-2 font-body text-base text-on-surface placeholder:text-text-muted focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary/50";
-
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-mono text-xs font-medium tracking-[0.1em] text-text-muted uppercase">
+      <span className="font-body text-sm font-medium text-on-surface-variant">
         {label}
       </span>
       {children}
@@ -64,9 +62,13 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
   const isPastDeadline =
     !isRecurring && deadlineIso !== null && new Date(deadlineIso).getTime() < now;
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!isRecurring && hasInvalidDate(event.currentTarget, date)) {
+      setError(t("date.invalid"));
+      return;
+    }
     if (!name.trim() || !deadlineIso) {
       setError(isRecurring ? t("event.errorNameTime") : t("event.errorNameDeadline"));
       return;
@@ -84,28 +86,15 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
         recurrence_day_of_week: isRecurring ? dayOfWeek : null,
       });
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
       setSubmitting(false);
     }
   }
 
   const titleId = useId();
-  const dialogRef = useDialog<HTMLDivElement>(onCancel);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-surface-deep/70 px-4">
-      <motion.div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.98 }}
-        transition={{ duration: 0.15 }}
-        className="w-full max-w-md rounded-lg border border-primary-container/15 bg-surface-container p-6"
-      >
+    <Dialog labelledBy={titleId} onClose={onCancel} className="max-w-md">
         <div className="flex items-start justify-between">
           <div>
             <h2 id={titleId} className="text-balance font-display text-xl font-semibold text-on-surface">
@@ -117,7 +106,7 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
             type="button"
             onClick={onCancel}
             aria-label={t("common.close")}
-            className="rounded p-3 text-text-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+            className="icon-button"
           >
             <X aria-hidden="true" size={20} />
           </button>
@@ -134,22 +123,15 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
               autoComplete="off"
               required
               maxLength={200}
-              className={inputClass}
+              className="field w-full"
             />
           </Field>
 
-          <label className="flex items-center gap-2 font-body text-sm text-on-surface">
-            <input
-              type="checkbox"
-              name="is_recurring"
-              checked={isRecurring}
-              onChange={(event) => setIsRecurring(event.target.checked)}
-              className="size-4 rounded border-outline-variant bg-surface-container-lowest accent-primary-container"
-            />
+          <SquishSwitch checked={isRecurring} onChange={setIsRecurring}>
             {t("event.repeatsWeekly")}
-          </label>
+          </SquishSwitch>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* A weekly event repeats on a weekday, so it collects a Day of week instead of a
                 calendar date - the deadline date is derived from it (see deadlineIso above). */}
             <Field label={isRecurring ? t("event.dayOfWeek") : t("event.deadlineDate")}>
@@ -158,7 +140,7 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
                   name="recurrence_day_of_week"
                   value={dayOfWeek}
                   onChange={(event) => setDayOfWeek(Number(event.target.value) as DayOfWeek)}
-                  className={`${inputClass} [&>option]:bg-surface-container [&>option]:text-on-surface`}
+                  className="field w-full [&>option]:bg-surface-container [&>option]:text-on-surface"
                 >
                   {([0, 1, 2, 3, 4, 5, 6] as const).map((day) => (
                     <option key={day} value={day}>
@@ -190,7 +172,7 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
               autoComplete="off"
               rows={3}
               maxLength={2000}
-              className={inputClass}
+              className="field w-full"
             />
           </Field>
 
@@ -205,7 +187,6 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
             </Button>
           </div>
         </form>
-      </motion.div>
-    </div>
+    </Dialog>
   );
 }

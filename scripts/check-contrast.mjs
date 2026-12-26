@@ -66,6 +66,9 @@ const pairs = [
   ["error", "surface-container", TEXT, "error text on card"],
   ["error", "surface-deep", TEXT, "error text on page"],
   ["accent-warning", "surface-container", TEXT, "past-deadline warning on card"],
+  ["status-past", "surface-deep", TEXT, "time left on page: past"],
+  ["status-today", "surface-deep", TEXT, "time left on page: today"],
+  ["status-soon", "surface-deep", TEXT, "time left on page: soon"],
   ["status-past", "surface-container", TEXT, "status text: past"],
   ["status-today", "surface-container", TEXT, "status text: today"],
   ["status-soon", "surface-container", TEXT, "status text: soon"],
@@ -78,6 +81,19 @@ const chipPairs = [
   ["status-today", "chip today"],
   ["status-soon", "chip soon"],
 ];
+
+// text in the hero, over the brightest part of the light the digits give off (.heat-light: 15% of the heat)
+const litPairs = ["primary", "status-soon", "status-today", "status-past"].flatMap((heat) => [
+  ["text-muted", heat],
+  ["on-surface-variant", heat],
+]);
+
+// text on glass (.glass, .dock): the surface at --glass, over the strongest colours a page can
+// put behind it. The blur is left out, so the real picture is always calmer than this.
+const glass = parseFloat(css.match(/--glass:\s*([\d.]+)%/)[1]) / 100;
+const glassPairs = ["on-surface", "text-muted", "primary"].flatMap((fg) =>
+  ["on-surface", "primary", "primary-container", "status-soon", "status-today"].map((behind) => [fg, behind]),
+);
 
 let failures = 0;
 function run(name, t) {
@@ -94,6 +110,18 @@ function run(name, t) {
     const ok = r >= TEXT;
     if (!ok) failures++;
     console.log((ok ? "pass " : "FAIL ") + r.toFixed(2).padStart(5) + " (min 4.5)  " + fg + " on its 12% tint - " + what);
+  }
+  for (const [fg, heat] of litPairs) {
+    const r = ratio(t[fg], mix(t[heat], t["surface-deep"], 0.15));
+    const ok = r >= TEXT;
+    if (!ok) failures++;
+    console.log((ok ? "pass " : "FAIL ") + r.toFixed(2).padStart(5) + " (min 4.5)  " + fg + " in the light of " + heat);
+  }
+  for (const [fg, behind] of glassPairs) {
+    const r = ratio(t[fg], mix(t.surface, t[behind], glass));
+    const ok = r >= TEXT;
+    if (!ok) failures++;
+    console.log((ok ? "pass " : "FAIL ") + r.toFixed(2).padStart(5) + " (min 4.5)  " + fg + " on glass over " + behind);
   }
 }
 run("dark", dark);

@@ -37,6 +37,18 @@ function composeIfValid({ day, month, year }: DateParts): string {
   return isReal ? `${year}-${month}-${day}` : "";
 }
 
+/**
+ * For the form's submit handler: something is typed in the date field, but it is not a real date
+ * (31/02, or only half a date). The field reports "" then, exactly as when it is empty.
+ */
+export function hasInvalidDate(form: HTMLFormElement, value: string): boolean {
+  const typed = new FormData(form);
+  return !value && ["day", "month", "year"].some((part) => Boolean(typed.get(part)));
+}
+
+/** Room the calendar needs in its tallest month (six weeks), with its margin. */
+const CALENDAR_HEIGHT = 368;
+
 const segmentClass =
   "bg-transparent text-center font-body text-base text-on-surface placeholder:text-text-muted focus:outline-none";
 
@@ -44,11 +56,13 @@ const segmentClass =
 export function DateField({ value, onChange }: DateFieldProps) {
   const t = useT();
   const [parts, setParts] = useState<DateParts>(() => splitValue(value));
-  const [open, setOpen] = useState(false);
+  const [calendar, setCalendar] = useState<"closed" | "below" | "above">("closed");
+  const open = calendar !== "closed";
   const lastEmitted = useRef(value);
   const dayRef = useRef<HTMLInputElement>(null);
   const monthRef = useRef<HTMLInputElement>(null);
   const yearRef = useRef<HTMLInputElement>(null);
+  const calendarButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (value !== lastEmitted.current) {
@@ -68,7 +82,23 @@ export function DateField({ value, onChange }: DateFieldProps) {
     lastEmitted.current = iso;
     setParts(splitValue(iso));
     onChange(iso);
-    setOpen(false);
+    closeCalendar(true);
+  }
+
+  /** Opens towards the side with room: on a phone the field is near the lower edge of the screen. */
+  function toggleCalendar() {
+    const field = calendarButtonRef.current?.getBoundingClientRect();
+    if (open || !field) {
+      setCalendar("closed");
+      return;
+    }
+    const fitsBelow = window.innerHeight - field.bottom >= CALENDAR_HEIGHT;
+    setCalendar(!fitsBelow && field.top >= CALENDAR_HEIGHT ? "above" : "below");
+  }
+
+  function closeCalendar(returnFocus: boolean) {
+    setCalendar("closed");
+    if (returnFocus) calendarButtonRef.current?.focus();
   }
 
   function backspaceToPrevious(event: KeyboardEvent<HTMLInputElement>, previous: HTMLInputElement | null) {
@@ -80,7 +110,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
 
   return (
     <div className="relative">
-      <div className="flex w-full items-center gap-1 rounded border border-field-border bg-surface-container-lowest px-3 py-2 focus-within:border-primary">
+      <div className="field flex w-full items-center gap-1">
         <input
           ref={dayRef}
           name="day"
@@ -154,12 +184,13 @@ export function DateField({ value, onChange }: DateFieldProps) {
         />
 
         <button
+          ref={calendarButtonRef}
           type="button"
           aria-label={t("date.openCalendar")}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="shrink-0 rounded p-1 text-text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+          onClick={toggleCalendar}
+          className="icon-button -my-3 -mr-3 shrink-0"
         >
           <CalendarBlank aria-hidden="true" size={18} />
         </button>
@@ -167,9 +198,17 @@ export function DateField({ value, onChange }: DateFieldProps) {
 
       {/* Plain conditional, not AnimatePresence - nested inside EventForm's own
           AnimatePresence, an exit animation here got stuck (opacity:0 but never
-          unmounted). A mount-in fade still plays via motion's initial/animate
-          without needing AnimatePresence, so only the exit fade is sacrificed. */}
-      {open && <CalendarPopup selectedDate={value} onSelect={handleSelect} onClose={() => setOpen(false)} />}
+          unmounted). The opening animation is plain CSS (`.popover-grow`), so only the exit fade
+          is sacrificed. */}
+      {open && (
+        <CalendarPopup
+          selectedDate={value}
+          side={calendar === "above" ? "above" : "below"}
+          buttonRef={calendarButtonRef}
+          onSelect={handleSelect}
+          onClose={closeCalendar}
+        />
+      )}
     </div>
   );
 }

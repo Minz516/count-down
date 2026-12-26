@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { Moon, Sun } from "@phosphor-icons/react/ssr";
 import { useT } from "./LocaleProvider";
 
@@ -27,18 +28,48 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function useTheme(): [Theme, () => void] {
+/**
+ * Opens the new theme as a circle growing from the pressed button. Browsers without view
+ * transitions, and people who asked for less motion, simply get the new theme.
+ */
+function reveal(from: Element, apply: () => void) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm || !document.startViewTransition) {
+    apply();
+    return;
+  }
+  const { left, top, width, height } = from.getBoundingClientRect();
+  const x = left + width / 2;
+  const y = top + height / 2;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+  document
+    .startViewTransition(() => flushSync(apply))
+    .ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 700, easing: "cubic-bezier(0.4, 0, 0.1, 1)", pseudoElement: "::view-transition-new(root)" },
+      );
+    })
+    .catch(() => {
+      // Skipped (tab hidden, or a second press while it ran): the theme itself is already applied.
+    });
+}
+
+function useTheme(): [Theme, (event: MouseEvent<HTMLElement>) => void] {
   const theme = useSyncExternalStore(subscribe, getTheme, () => "dark" as Theme);
 
-  function toggle() {
+  function toggle(event: MouseEvent<HTMLElement>) {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Storage can be blocked (private window); the choice then lasts for this page view only.
-    }
-    window.dispatchEvent(new Event(CHANGE_EVENT));
+    reveal(event.currentTarget, () => {
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Storage can be blocked (private window); the choice then lasts for this page view only.
+      }
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    });
   }
 
   return [theme, toggle];
@@ -54,11 +85,11 @@ export function ThemeMenuItem({ onSelect }: { onSelect?: () => void }) {
     <button
       type="button"
       role="menuitem"
-      onClick={() => {
-        toggle();
+      onClick={(event) => {
+        toggle(event);
         onSelect?.();
       }}
-      className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container"
+      className="menu-item"
     >
       <Icon size={16} />
       {theme === "dark" ? t("theme.light") : t("theme.dark")}
@@ -77,7 +108,7 @@ export function ThemeIconButton() {
       type="button"
       onClick={toggle}
       aria-label={theme === "dark" ? t("theme.toLight") : t("theme.toDark")}
-      className="rounded-lg p-3 text-text-muted transition-colors hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+      className="icon-button"
     >
       <Icon size={20} />
     </button>

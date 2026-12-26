@@ -51,8 +51,8 @@ export default async function SettingsPage() {
     <div className="min-h-dvh">
       <Nav />
 
-      <main id="main" className="content-rise mx-auto flex max-w-[560px] flex-col gap-6 px-4 pt-8 pb-28 sm:px-8 sm:pb-12">
-        <h1 className="font-display text-2xl font-semibold text-on-surface">{t("settings.title")}</h1>
+      <main id="main" className="content-rise mx-auto flex max-w-[640px] flex-col gap-6 px-4 pt-8 pb-28 sm:px-8 md:pb-12">
+        <h1 className="font-display text-3xl tracking-tight font-semibold sm:text-4xl text-on-surface">{t("settings.title")}</h1>
         <SettingsForm initialSettings={settings} />
         <ApiTokensSection userId={userId} initialTokens={tokens} loadFailed={tokensFailed} />
       </main>

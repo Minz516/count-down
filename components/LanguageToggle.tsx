@@ -34,7 +34,7 @@ export function LanguageMenuItem({ onSelect }: { onSelect?: () => void }) {
         toggle();
         onSelect?.();
       }}
-      className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left font-body text-sm text-on-surface transition-colors hover:bg-surface-container"
+      className="menu-item"
     >
       <Translate aria-hidden="true" size={16} />
       {t("lang.target")}
@@ -53,10 +53,11 @@ export function LanguageButton() {
       onClick={toggle}
       aria-label={t("lang.switchAria")}
       lang={t("lang.target") === "English" ? "en" : "vi"}
-      className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-body text-sm text-text-muted transition-colors hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary/50 focus-visible:outline-offset-2"
+      className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-body text-sm text-text-muted transition-colors hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
     >
       <Translate aria-hidden="true" size={18} />
-      {t("lang.target")}
+      {/* The narrowest phones have no room for it beside the logo; the button keeps its spoken name. */}
+      <span className="max-[359px]:hidden">{t("lang.target")}</span>
     </button>
   );
 }

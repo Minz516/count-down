@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { clsx } from "clsx";
 import { AnimatePresence } from "motion/react";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { apiTokensInterface, type ApiTokenDTO, type ApiTokenStatus } from "@/modules/apitokens/apitokens.interface";
 import { ApiTokenCreateDialog } from "./ApiTokenCreateDialog";
@@ -39,7 +40,7 @@ export function ApiTokensSection({ userId, initialTokens, loadFailed = false }: 
     try {
       setTokens(await apiTokensInterface.listTokens(createClient(), userId));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     }
   }
 
@@ -50,14 +51,14 @@ export function ApiTokensSection({ userId, initialTokens, loadFailed = false }: 
       await apiTokensInterface.revokeToken(createClient(), token.id);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     }
   }
 
   return (
     <section
       aria-labelledby="api-tokens-title"
-      className="flex flex-col gap-4 rounded-lg border border-primary-container/15 bg-surface-container p-6"
+      className="flex flex-col gap-4 panel p-5 sm:p-7"
     >
       <div className="flex flex-col gap-1">
         <h2 id="api-tokens-title" className="text-balance font-display text-xl font-semibold text-on-surface">
@@ -86,7 +87,7 @@ export function ApiTokensSection({ userId, initialTokens, loadFailed = false }: 
                   <span className="truncate font-body text-base font-semibold text-on-surface">{token.name}</span>
                   <span
                     className={clsx(
-                      "rounded-full px-2 py-0.5 font-mono text-xs tracking-[0.1em] whitespace-nowrap uppercase",
+                      "rounded-full px-2 py-0.5 font-body text-xs font-medium whitespace-nowrap",
                       STATUS_CLASSES[token.status],
                     )}
                   >
