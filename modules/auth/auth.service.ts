@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { authRepository, type OAuthProvider } from "./auth.repository";
-import { ValidationError } from "@/modules/shared/errors";
+import { ResetLinkError, ValidationError } from "@/modules/shared/errors";
 import { isPasswordStrong, PASSWORD_RULE } from "@/lib/passwordStrength";
 
 export interface SignUpInput {
@@ -90,7 +90,11 @@ export const authService = {
     await authRepository.sendPasswordReset(supabase, trimmed);
   },
 
-  /** The rules are checked before the link is used, so a typing mistake never costs a new email. */
+  /**
+   * `supabase` is a client of its own (createResetClient), so that neither the link nor a second try
+   * can touch the account this browser is signed in to. The rules are checked before the link is
+   * used, so a typing mistake never costs a new email.
+   */
   async resetPassword(supabase: SupabaseClient, input: ResetPasswordInput): Promise<void> {
     assertNewPassword(input);
     if (input.tokenHash !== null) {
@@ -98,6 +102,21 @@ export const authService = {
       input.onLinkUsed();
     }
     await authRepository.updatePassword(supabase, input.password);
+  },
+
+  /** Moves the session of the link to the site, unless somebody else is signed in there. */
+  async signInAfterReset(
+    supabase: SupabaseClient,
+    resetClient: SupabaseClient,
+  ): Promise<{ signedIn: true } | { signedIn: false; email: string }> {
+    const session = await authRepository.getSession(resetClient);
+    if (!session) throw new ResetLinkError();
+    const current = await authRepository.getSession(supabase);
+    if (current && current.user.id !== session.user.id) {
+      return { signedIn: false, email: session.user.email ?? "" };
+    }
+    await authRepository.startSession(supabase, session);
+    return { signedIn: true };
   },
 
   signOut(supabase: SupabaseClient): Promise<void> {

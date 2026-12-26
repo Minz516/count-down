@@ -4,17 +4,17 @@ import { expect, test } from "@playwright/test";
 // Supabase fills in {{ .Name }} and sends these. They are copied into the project by hand, so a wrong
 // link would only show up in somebody's inbox.
 const read = (name: string) => fs.readFileSync(`supabase/templates/${name}.html`, "utf8");
+const linksOf = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
 
 test("the reset email opens the page that reads the secret after the #", () => {
   const link = "{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}";
   const html = read("recovery");
-  expect(html).toContain(`href="${link}"`);
-  expect(html).not.toContain("ConfirmationURL");
+  expect(linksOf(html)).toEqual([link, link]);
   expect(fs.readFileSync("components/ResetPasswordForm.tsx", "utf8")).toContain('get("token_hash")');
 });
 
 test("the sign-up email uses the link that confirms the address", () => {
-  expect(read("confirmation")).toContain('href="{{ .ConfirmationURL }}"');
+  expect(linksOf(read("confirmation"))).toEqual(["{{ .ConfirmationURL }}", "{{ .ConfirmationURL }}"]);
 });
 
 for (const name of ["recovery", "confirmation"]) {

@@ -160,7 +160,8 @@ export function AuthForm({ mode }: AuthFormProps) {
               <span className="h-px flex-1 bg-outline-variant" />
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+            {/* "post": sent before the page is ready, the browser must not put the password in the address. */}
+            <form method="post" onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
           {mode === "signup" && (
             <Field label={t("common.username")} icon={<User aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}>
               <input

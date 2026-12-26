@@ -4,9 +4,9 @@ import { NextResponse, type NextRequest } from "next/server";
 // "/auth/callback" is included so the OAuth code-exchange request (proxy.ts runs before
 // its Route Handler, at a point where no session exists yet) isn't redirected to /login
 // before it gets a chance to run (app/auth/callback/route.ts).
-const AUTH_ROUTES = ["/login", "/signup", "/forgot-password", "/auth/callback"];
-// Open to everyone: the link in a password email must also work in a browser that is signed in.
-const RESET_PATH = "/reset-password";
+const AUTH_ROUTES = ["/login", "/signup", "/auth/callback"];
+// Open to everyone: a password email must also work, and be asked for again, in a browser that is signed in.
+const OPEN_ROUTES = ["/forgot-password", "/reset-password"];
 const MCP_PATH = "/api/mcp";
 
 /**
@@ -24,7 +24,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const isAuthRoute = AUTH_ROUTES.includes(request.nextUrl.pathname);
-  const needsSession = !isAuthRoute && request.nextUrl.pathname !== RESET_PATH;
+  const needsSession = !isAuthRoute && !OPEN_ROUTES.includes(request.nextUrl.pathname);
   let response = NextResponse.next({ request });
 
   let userId: string | null;

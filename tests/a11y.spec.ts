@@ -22,6 +22,10 @@ for (const path of PAGES) {
         const page = await context.newPage();
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // Without a link the form gives way to another screen as soon as the page is ready.
+        if (path === "/reset-password") {
+          await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+        }
 
         const results = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

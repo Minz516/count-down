@@ -39,6 +39,12 @@ async function mockAuth(page: Page, answers: Record<string, Answer[]>) {
   return requests;
 }
 
+/** Waits until the page took the secret, so that typing never starts before the form is ready. */
+async function openLink(page: Page) {
+  await page.goto(LINK);
+  await expect(page).toHaveURL(/\/reset-password$/);
+}
+
 async function fillPasswords(page: Page, password = PASSWORD, confirm = password) {
   await page.getByLabel("New Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm Password").fill(confirm);
@@ -74,7 +80,7 @@ test("an address that was asked for a moment ago gets the same message", async (
 
 test("the secret leaves the address bar at once and does not come back", async ({ page }) => {
   const requests = await mockAuth(page, {});
-  await page.goto(LINK);
+  await openLink(page);
   await expect(page).toHaveURL(/\/reset-password$/);
   await page.getByRole("button", { name: /Tiếng Việt|Switch/i }).first().click();
   await expect(page.getByRole("heading", { name: "Đặt mật khẩu mới" })).toBeVisible();
@@ -86,16 +92,18 @@ test("the secret leaves the address bar at once and does not come back", async (
 
 test("a password with a mistake is refused here and the link still works after that", async ({ page }) => {
   const requests = await mockAuth(page, { verify: [{ status: 200, body: session() }], user: [{ status: 200, body: USER }] });
-  await page.goto(LINK);
+  await openLink(page);
   await fillPasswords(page, PASSWORD, "Other-pass1");
   await expect(page.getByText("Passwords do not match.")).toBeVisible();
   expect(requests).toEqual([]);
 
+  // The stand-in session means nothing to the server, so only the request for the home page counts.
+  const home = page.waitForRequest((request) => new URL(request.url()).pathname === "/");
   await fillPasswords(page);
   await expect.poll(() => requests.map((request) => request.path).slice(0, 2)).toEqual(["verify", "user"]);
   expect(requests[0].body).toMatchObject({ type: "recovery", token_hash: "abc123" });
   expect(requests[1].body).toMatchObject({ password: PASSWORD });
-  await expect(page).not.toHaveURL(/reset-password/);
+  await home;
 });
 
 test("when only saving fails, trying again does not use the link a second time", async ({ page }) => {
@@ -103,7 +111,7 @@ test("when only saving fails, trying again does not use the link a second time",
     verify: [{ status: 200, body: session() }],
     user: [refuse(422, "weak_password"), { status: 200, body: USER }],
   });
-  await page.goto(LINK);
+  await openLink(page);
   await fillPasswords(page);
   await expect(page.getByText(/Password must be at least 8 characters/)).toBeVisible();
   await fillPasswords(page, "Better-pass2");
@@ -111,8 +119,8 @@ test("when only saving fails, trying again does not use the link a second time",
 });
 
 test("an old link offers a new one, and a new link opened in the same tab works", async ({ page }) => {
-  await mockAuth(page, { verify: [refuse(403, "otp_expired")] });
-  await page.goto(LINK);
+  const requests = await mockAuth(page, { verify: [refuse(403, "otp_expired")] });
+  await openLink(page);
   await fillPasswords(page);
   await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeFocused();
   await expect(page.getByRole("link", { name: "Get a new link" })).toHaveAttribute("href", "/forgot-password");
@@ -121,7 +129,32 @@ test("an old link offers a new one, and a new link opened in the same tab works"
     window.location.hash = "token_hash=second";
   });
   await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
+  await fillPasswords(page);
+  await expect.poll(() => requests.at(-1)?.body).toMatchObject({ token_hash: "second" });
 });
+
+test("the skip link does not throw away a link that was accepted", async ({ page }) => {
+  await mockAuth(page, { verify: [{ status: 200, body: session() }], user: [refuse(422, "weak_password")] });
+  await openLink(page);
+  await fillPasswords(page);
+  await expect(page.getByText(/Password must be at least 8 characters/)).toBeVisible();
+  await page.getByRole("link", { name: "Skip to Main Content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+  await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
+});
+
+for (const path of ["/login", "/forgot-password", "/reset-password", LINK]) {
+  test(`${path} fits a 320 px phone in Vietnamese`, async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: "lang", value: "vi", url: baseURL! }]);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "vi");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
 
 test("the page without a link says so", async ({ page }) => {
   await page.goto("/reset-password");

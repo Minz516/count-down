@@ -5,6 +5,7 @@ import {
   isAuthRetryableFetchError,
   isAuthSessionMissingError,
   type AuthError,
+  type Session,
   type SupabaseClient,
   type User,
 } from "@supabase/supabase-js";
@@ -88,8 +89,10 @@ export const authRepository = {
    * in the Supabase email template (supabase/templates/recovery.html), not here. */
   async sendPasswordReset(supabase: SupabaseClient, email: string): Promise<void> {
     const { error } = await supabase.auth.resetPasswordForEmail(email);
-    // Only an address with an account can be asked for too often, so this must not be shown.
-    if (error && error.code !== "over_email_send_rate_limit") throw toAuthError(error);
+    // Supabase only sends to an address that has an account, so "asked too often" and a mail server
+    // that fails (status 500, see the Auth logs) would tell a stranger that this one does.
+    if (!error || error.code === "over_email_send_rate_limit" || error.status === 500) return;
+    throw toAuthError(error);
   },
 
   /** Works once, and signs the person in. */
@@ -101,10 +104,26 @@ export const authRepository = {
   /** Supabase Auth ends every other session of the account when its password changes. */
   async updatePassword(supabase: SupabaseClient, password: string): Promise<void> {
     const { error } = await supabase.auth.updateUser({ password });
-    // The password they typed is the one the account has, which is what they came for.
-    if (!error || error.code === "same_password") return;
+    if (!error) return;
+    if (error.code === "same_password") {
+      // The account already has this password, so nothing changed and the other sessions still run.
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
+      if (signOutError) throw toAuthError(signOutError);
+      return;
+    }
     if (error.code === "weak_password") throw new ValidationError(PASSWORD_RULE);
     throw isAuthSessionMissingError(error) ? new ResetLinkError() : toAuthError(error);
+  },
+
+  async getSession(supabase: SupabaseClient): Promise<Session | null> {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw toAuthError(error);
+    return data.session;
+  },
+
+  async startSession(supabase: SupabaseClient, { access_token, refresh_token }: Session): Promise<void> {
+    const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+    if (error) throw toAuthError(error);
   },
 
   async signOut(supabase: SupabaseClient): Promise<void> {

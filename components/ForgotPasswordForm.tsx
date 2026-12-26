@@ -57,7 +57,7 @@ export function ForgotPasswordForm() {
     <>
       <h2 className="text-balance font-display text-3xl font-semibold text-on-surface">{t("auth.forgot.title")}</h2>
       <p className="mt-2 font-body text-base text-on-surface-variant">{t("auth.forgot.subtitle")}</p>
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+      <form method="post" onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
         <Field
           label={t("auth.field.email")}
           icon={<Envelope aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}

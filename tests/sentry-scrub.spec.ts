@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { scrubSecrets } from "@/lib/sentryOptions";
+import { scrubSecrets, sentryOptions } from "@/lib/sentryOptions";
 
 // The scrubber runs inside Sentry's beforeSend / beforeSendTransaction / beforeBreadcrumb hooks on
 // every runtime. It must redact Discord webhook URLs (secrets) and must never throw.
@@ -119,4 +119,10 @@ test("redacts the secret of a password link, raw or encoded", () => {
   expect(result?.request.url).toBe("https://example.com/reset-password#token_hash=[redacted]");
   expect(result?.breadcrumbs[0].data.from).toBe("/reset-password#token_hash=[redacted]&type=recovery");
   expect(result?.extra).toEqual({ body: '{"type":"recovery","token_hash":"[redacted]"}', encoded: "%23token_hash%3D[redacted]" });
+});
+
+test("every hook of the SDK goes through the scrubber", () => {
+  for (const hook of ["beforeSend", "beforeSendTransaction", "beforeBreadcrumb"] as const) {
+    expect(sentryOptions[hook]).toBe(scrubSecrets);
+  }
 });
