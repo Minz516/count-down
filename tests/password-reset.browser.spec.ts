@@ -160,3 +160,16 @@ test("the page without a link says so", async ({ page }) => {
   await page.goto("/reset-password");
   await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
 });
+
+test("signing up with an address that has an account says so and keeps the form", async ({ page }) => {
+  await mockAuth(page, { signup: [{ status: 200, body: { ...USER, identities: [] } }] });
+  await page.goto("/signup");
+  await page.getByLabel("Username").fill("alice");
+  await page.getByLabel("Email").fill(USER.email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign Up" }).click();
+  await expect(page.getByText("That email is already in use. Sign in or reset your password instead.")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue(USER.email);
+  await expect(page.getByText("Check your email")).toHaveCount(0);
+});
