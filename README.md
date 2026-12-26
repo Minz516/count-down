@@ -58,7 +58,7 @@ them unset.
 In the Supabase SQL editor, run `supabase/schema.sql` — it creates every table (`events`,
 `todos`, `user_settings`, `groups`, `group_members`, `group_settings`, `profiles`,
 `notifications`), their RLS policies, the `create_group`/`join_group_by_code`/
-`get_email_for_username` functions, the signup trigger, and the `avatars` Storage bucket.
+`email_for_username_sign_in` functions, the signup trigger, and the `avatars` Storage bucket.
 
 Then run `supabase/cleanup_and_rollover.sql`, and any files under `supabase/migrations/`
 in timestamp order if they weren't already folded into `schema.sql`.
@@ -82,6 +82,16 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npx tsc --noEmit` | Type-check only, faster than a full build |
 | `npm run test:unit` | Backend tests, no browser or build needed |
 | `npm run test:a11y` | Accessibility tests against the production build |
+
+## Signing in with a username
+
+`supabase/functions/username-sign-in/` checks a username and its password on the server, so that the
+email behind a username never reaches the browser. Signing in with a username does not work until it
+is deployed (signing in with an email or a provider does):
+
+```bash
+supabase functions deploy username-sign-in --no-verify-jwt
+```
 
 ## Scheduled job (Discord digest + notifications)
 
