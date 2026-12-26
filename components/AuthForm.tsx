@@ -26,9 +26,9 @@ import { LogoMark } from "./LogoMark";
 import { ThemeIconButton } from "./ThemeToggle";
 
 const OAUTH_PROVIDERS: { provider: OAuthProvider; label: string; icon: React.ReactNode }[] = [
-  { provider: "google", label: "Google", icon: <GoogleLogo aria-hidden="true" size={18} /> },
-  { provider: "discord", label: "Discord", icon: <DiscordLogo aria-hidden="true" size={18} /> },
-  { provider: "github", label: "GitHub", icon: <GithubLogo aria-hidden="true" size={18} /> },
+  { provider: "google", label: "Google", icon: <GoogleLogo aria-hidden="true" size={18} className="shrink-0" /> },
+  { provider: "discord", label: "Discord", icon: <DiscordLogo aria-hidden="true" size={18} className="shrink-0" /> },
+  { provider: "github", label: "GitHub", icon: <GithubLogo aria-hidden="true" size={18} className="shrink-0" /> },
 ];
 
 interface AuthFormProps {
@@ -266,7 +266,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   type="button"
                   variant="ghost"
                   onClick={() => handleOAuth(provider)}
-                  className="gap-1.5"
+                  className="gap-1.5 px-2!"
                 >
                   {icon}
                   {label}
