@@ -540,7 +540,8 @@ export const viPhrases: Record<string, string> = {
   "Your session has ended. Sign in again to continue.": "Phiên đăng nhập đã hết. Hãy đăng nhập lại để tiếp tục.",
   "Invalid login credentials": "Tên người dùng/email hoặc mật khẩu không đúng.",
   "Email not confirmed": "Email chưa được xác nhận. Hãy mở liên kết trong thư xác nhận.",
-  "User already registered": "Email này đã có tài khoản.",
+  "That email is already in use. Sign in or reset your password instead.":
+    "Email này đã có người sử dụng. Hãy đăng nhập hoặc đặt lại mật khẩu.",
   "At least 8 characters": "Ít nhất 8 ký tự",
   "One uppercase letter": "Một chữ hoa",
   "One lowercase letter": "Một chữ thường",

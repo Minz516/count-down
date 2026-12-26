@@ -20,6 +20,7 @@ import { PASSWORD_RULE } from "@/lib/passwordStrength";
 
 export type OAuthProvider = "google" | "discord" | "github";
 
+const EMAIL_IN_USE = "That email is already in use. Sign in or reset your password instead.";
 const TOO_MANY_ATTEMPTS = "Too many attempts. Please wait a few minutes and try again.";
 
 function toAuthError(error: AuthError): AppError {
@@ -74,7 +75,12 @@ export const authRepository = {
     username: string,
   ): Promise<{ hasSession: boolean }> {
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } });
+    if (error?.code === "user_already_exists") throw new ValidationError(EMAIL_IN_USE);
     if (error) throw new AppError("auth_failed", error.message);
+    // With "Confirm email" on, Supabase hides that the address has an account: it answers with a
+    // made-up user without identities and sends no email. Saying so is a choice of this site,
+    // because people waited for an email that never came.
+    if (data.user?.identities?.length === 0) throw new ValidationError(EMAIL_IN_USE);
     return { hasSession: data.session !== null };
   },
 
