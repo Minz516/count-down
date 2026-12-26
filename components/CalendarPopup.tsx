@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react/ssr";
+import { CaretLeft } from "./icons/CaretLeft";
+import { CaretRight } from "./icons/CaretRight";
 import { clsx } from "clsx";
 import { useLocale, useT } from "./LocaleProvider";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Translate } from "@phosphor-icons/react/ssr";
+import { Translate } from "./icons/Translate";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, type Locale } from "@/lib/i18n";
 import { useLocale, useT } from "./LocaleProvider";
 

@@ -24,7 +24,7 @@ and in-app alerts.
 
 - [Next.js](https://nextjs.org) (App Router) + TypeScript + [Tailwind CSS v4](https://tailwindcss.com)
 - [Supabase](https://supabase.com) — Postgres, Auth, Storage, and a scheduled Edge Function
-- [Motion](https://motion.dev) for animation, [Phosphor Icons](https://phosphoricons.com)
+- [Motion](https://motion.dev) for animation, [Phosphor Icons](https://phosphoricons.com) (the ones in use are in `components/icons/`)
 - No custom backend server — the frontend talks to Supabase directly via `@supabase/ssr`
 
 ## Getting started

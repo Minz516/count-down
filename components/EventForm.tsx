@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { X } from "@phosphor-icons/react/ssr";
+import { X } from "./icons/X";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 import { DateField, hasInvalidDate } from "./DateField";

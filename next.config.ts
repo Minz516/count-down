@@ -14,6 +14,9 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
 const nextConfig: NextConfig = {
   // Self-contained server for the Docker image only; Vercel and CI builds are unchanged.
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
+  // Drops the SDK's own console messages from the bundle. Sentry's option for this only works with
+  // webpack, and this project builds with Turbopack.
+  compiler: { define: { __SENTRY_DEBUG__: false } },
   images: {
     remotePatterns: [{ protocol: "https", hostname: supabaseHostname, pathname: "/storage/v1/object/public/**" }],
   },

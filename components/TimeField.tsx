@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Clock } from "@phosphor-icons/react/ssr";
+import { Clock } from "./icons/Clock";
 import { useT } from "./LocaleProvider";
 
 interface TimeFieldProps {

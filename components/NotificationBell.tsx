@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { Bell, CheckCircle, Trash } from "@phosphor-icons/react/ssr";
+import { Bell } from "./icons/Bell";
+import { CheckCircle } from "./icons/CheckCircle";
+import { Trash } from "./icons/Trash";
 import { clsx } from "clsx";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import {

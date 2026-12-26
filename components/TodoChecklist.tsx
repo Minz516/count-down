@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { CaretDown, Plus, Trash } from "@phosphor-icons/react/ssr";
+import { CaretDown } from "./icons/CaretDown";
+import { Plus } from "./icons/Plus";
+import { Trash } from "./icons/Trash";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { ConfirmDialog } from "./ConfirmDialog";

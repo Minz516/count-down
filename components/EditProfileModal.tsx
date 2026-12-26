@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useEffect, useRef, useState, type FormEvent } from "react";
-import { X } from "@phosphor-icons/react/ssr";
+import { X } from "./icons/X";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";

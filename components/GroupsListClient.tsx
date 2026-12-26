@@ -3,7 +3,10 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Plus, UsersThree } from "@phosphor-icons/react/ssr";
+import { Check } from "./icons/Check";
+import { Copy } from "./icons/Copy";
+import { Plus } from "./icons/Plus";
+import { UsersThree } from "./icons/UsersThree";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { errorText } from "@/lib/errorText";

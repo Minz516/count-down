@@ -3,16 +3,14 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  DiscordLogo,
-  Envelope,
-  Eye,
-  EyeSlash,
-  GithubLogo,
-  GoogleLogo,
-  LockKey,
-  User,
-} from "@phosphor-icons/react/ssr";
+import { DiscordLogo } from "./icons/DiscordLogo";
+import { Envelope } from "./icons/Envelope";
+import { Eye } from "./icons/Eye";
+import { EyeSlash } from "./icons/EyeSlash";
+import { GithubLogo } from "./icons/GithubLogo";
+import { GoogleLogo } from "./icons/GoogleLogo";
+import { LockKey } from "./icons/LockKey";
+import { User } from "./icons/User";
 import { clsx } from "clsx";
 import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
