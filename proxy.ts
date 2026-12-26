@@ -4,13 +4,15 @@ import { NextResponse, type NextRequest } from "next/server";
 // "/auth/callback" is included so the OAuth code-exchange request (proxy.ts runs before
 // its Route Handler, at a point where no session exists yet) isn't redirected to /login
 // before it gets a chance to run (app/auth/callback/route.ts).
-const AUTH_ROUTES = ["/login", "/signup", "/auth/callback"];
+const AUTH_ROUTES = ["/login", "/signup", "/forgot-password", "/auth/callback"];
+// Open to everyone: the link in a password email must also work in a browser that is signed in.
+const RESET_PATH = "/reset-password";
 const MCP_PATH = "/api/mcp";
 
 /**
  * Refreshes the Supabase session cookie when needed and redirects based on
  * auth state: signed-out users are sent to /login (except on the auth routes
- * themselves), signed-in users are bounced away from /login and /signup.
+ * themselves), signed-in users are bounced away from those.
  */
 export async function proxy(request: NextRequest) {
   // The MCP endpoint authenticates with its own bearer token (app/api/mcp/route.ts), not a browser
@@ -22,6 +24,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const isAuthRoute = AUTH_ROUTES.includes(request.nextUrl.pathname);
+  const needsSession = !isAuthRoute && request.nextUrl.pathname !== RESET_PATH;
   let response = NextResponse.next({ request });
 
   let userId: string | null;
@@ -64,7 +67,7 @@ export async function proxy(request: NextRequest) {
     // (minified React error #441) instead of just sending the user to sign in again.
     console.error("proxy: failed to resolve auth session", error);
 
-    if (isAuthRoute) {
+    if (!needsSession) {
       // Already headed to /login (or mid OAuth callback) - let it proceed as signed-out
       // rather than redirect-looping.
       return NextResponse.next({ request });
@@ -84,7 +87,7 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   }
 
-  if (!userId && !isAuthRoute) {
+  if (!userId && needsSession) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

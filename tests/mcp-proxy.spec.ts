@@ -29,3 +29,10 @@ for (const path of ["/", "/groups", "/settings", "/api/mcp/extra", "/api/mcpx", 
     expect(target.replace(/\/$/, "")).toBe("/login");
   });
 }
+
+for (const path of ["/login", "/forgot-password", "/reset-password"]) {
+  test(`${path} opens without a session`, async () => {
+    const response = await proxy(new NextRequest(url(path)));
+    expect(response.headers.get("location")).toBeNull();
+  });
+}

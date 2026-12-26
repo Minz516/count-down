@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Accessibility smoke tests run against a production build served locally. The app only needs
+// Browser tests (accessibility and the password pages) run against a production build served locally. The app only needs
 // placeholder Supabase values to render the signed-out screens (login, signup), so no secrets or
 // network access to a real project are required, in CI or on a laptop.
 const PORT = 3100;
@@ -8,7 +8,7 @@ const PORT = 3100;
 export default defineConfig({
   testDir: "./tests",
   // Only the tests that need a browser and the built app; the others run from playwright.unit.config.ts.
-  testMatch: "**/a11y.spec.ts",
+  testMatch: ["**/a11y.spec.ts", "**/*.browser.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
