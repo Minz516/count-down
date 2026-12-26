@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * OAuth redirect target (Google/Facebook/Discord/GitHub) - exchanges the `code` query param
+ * OAuth redirect target (Google/Discord/GitHub) - exchanges the `code` query param
  * for a session. Reuses lib/supabase/server.ts's createClient(): its cookie-write try/catch
  * is only a no-op guard for the Server Component case (see its own comment) - in a Route
  * Handler, cookie writes actually persist, so the session is correctly saved here.
