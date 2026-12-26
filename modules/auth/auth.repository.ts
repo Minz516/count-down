@@ -3,19 +3,35 @@ import {
   FunctionsHttpError,
   FunctionRegion,
   isAuthRetryableFetchError,
+  isAuthSessionMissingError,
+  type AuthError,
   type SupabaseClient,
   type User,
 } from "@supabase/supabase-js";
-import { AppError, NetworkError, NotAuthenticatedError, ValidationError } from "@/modules/shared/errors";
+import {
+  AppError,
+  NetworkError,
+  NotAuthenticatedError,
+  ResetLinkError,
+  ValidationError,
+} from "@/modules/shared/errors";
+import { PASSWORD_RULE } from "@/lib/passwordStrength";
 
 export type OAuthProvider = "google" | "discord" | "github";
+
+const TOO_MANY_ATTEMPTS = "Too many attempts. Please wait a few minutes and try again.";
+
+function toAuthError(error: AuthError): AppError {
+  if (error.code === "over_request_rate_limit") return new ValidationError(TOO_MANY_ATTEMPTS);
+  return new AppError("auth_failed", error.message);
+}
 
 function toUsernameSignInError(error: unknown): AppError {
   if (error instanceof FunctionsFetchError) return new NetworkError();
   const status = error instanceof FunctionsHttpError ? (error.context as Response).status : 0;
   if (status === 400 || status === 401) return new ValidationError("Invalid username/email or password.");
   if (status === 403) return new AppError("auth_failed", "Email not confirmed");
-  if (status === 429) return new ValidationError("Too many attempts. Please wait a few minutes and try again.");
+  if (status === 429) return new ValidationError(TOO_MANY_ATTEMPTS);
   return new AppError("database_error", "The username-sign-in function failed.");
 }
 
@@ -66,6 +82,29 @@ export const authRepository = {
   async signInWithOAuth(supabase: SupabaseClient, provider: OAuthProvider, redirectTo: string): Promise<void> {
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
     if (error) throw new AppError("auth_failed", error.message);
+  },
+
+  /** Resolves the same way whether or not the address has an account. The link in the email is set
+   * in the Supabase email template (supabase/templates/recovery.html), not here. */
+  async sendPasswordReset(supabase: SupabaseClient, email: string): Promise<void> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    // Only an address with an account can be asked for too often, so this must not be shown.
+    if (error && error.code !== "over_email_send_rate_limit") throw toAuthError(error);
+  },
+
+  /** Works once, and signs the person in. */
+  async acceptResetLink(supabase: SupabaseClient, tokenHash: string): Promise<void> {
+    const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+    if (error) throw error.code === "otp_expired" ? new ResetLinkError() : toAuthError(error);
+  },
+
+  /** Supabase Auth ends every other session of the account when its password changes. */
+  async updatePassword(supabase: SupabaseClient, password: string): Promise<void> {
+    const { error } = await supabase.auth.updateUser({ password });
+    // The password they typed is the one the account has, which is what they came for.
+    if (!error || error.code === "same_password") return;
+    if (error.code === "weak_password") throw new ValidationError(PASSWORD_RULE);
+    throw isAuthSessionMissingError(error) ? new ResetLinkError() : toAuthError(error);
   },
 
   async signOut(supabase: SupabaseClient): Promise<void> {

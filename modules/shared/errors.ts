@@ -29,6 +29,14 @@ export class NotAuthenticatedError extends AppError {
   }
 }
 
+/** The link in a password email is too old, was used already, or was copied incompletely. */
+export class ResetLinkError extends AppError {
+  constructor() {
+    super("reset_link_invalid", "This link has expired or was already used.");
+    this.name = "ResetLinkError";
+  }
+}
+
 /** The request never reached the server. */
 export class NetworkError extends AppError {
   constructor(message = "Failed to fetch") {

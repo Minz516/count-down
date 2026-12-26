@@ -473,6 +473,7 @@ export const viPhrases: Record<string, string> = {
   "Passwords do not match.": "Mật khẩu không khớp.",
   "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a special character.":
     "Mật khẩu phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
+  "This link has expired or was already used.": "Liên kết này đã hết hạn hoặc đã được dùng.",
   "That username is already taken.": "Tên người dùng này đã có người dùng.",
   "Username already taken": "Tên người dùng này đã có người dùng.",
   "Enter your username or email.": "Vui lòng nhập tên người dùng hoặc email.",
