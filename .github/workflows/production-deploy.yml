@@ -1,0 +1,56 @@
+name: Production deploy
+
+# Vercel's own GitHub integration builds and releases every commit that reaches main. This workflow does
+# not deploy a second time. It follows that release to its end, so a merge whose deployment fails or
+# never starts turns red here instead of going unnoticed.
+#
+# Repository variable (Settings > Secrets and variables > Actions > Variables):
+#   PRODUCTION_URL   Public address of the live site, e.g. https://example.vercel.app. Without it only
+#                    the result of Vercel is checked, not the site itself.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  statuses: read
+
+jobs:
+  production:
+    name: Vercel production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Wait for Vercel to release this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 900))
+          state=none
+          while ((SECONDS < deadline)); do
+            # Vercel reports on the commit: nothing at first, then pending, then success or failure.
+            # A failed request to GitHub counts as "not known yet" and is tried again.
+            answer="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
+              --jq '[.statuses[] | select(.context | startswith("Vercel"))][0] | "\(.state // "none") \(.target_url // "")"' || echo "none")"
+            read -r state link <<< "$answer" || true
+            case "$state" in
+              success) echo "::notice::Vercel released $GITHUB_SHA: $link"; exit 0 ;;
+              failure | error) echo "::error::The deployment on Vercel failed: $link"; exit 1 ;;
+            esac
+            echo "Vercel: $state"
+            sleep 15
+          done
+          echo "::error::No result from Vercel after 15 minutes (last state: $state). Check that the project is still connected to this repository."
+          exit 1
+
+      # /login is the page that needs no session. A redirect or another site's page does not count.
+      - name: Check that the live site answers
+        if: vars.PRODUCTION_URL != ''
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 --retry 5 --retry-delay 5 --retry-all-errors \
+            --output page.html "${PRODUCTION_URL%/}/login"
+          grep -q "<title>Countdown" page.html || { echo "::error::$PRODUCTION_URL/login does not show the Countdown sign-in page"; exit 1; }
+          echo "::notice::$PRODUCTION_URL is live"
