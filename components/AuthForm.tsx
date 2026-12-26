@@ -11,7 +11,9 @@ import { User } from "./icons/User";
 import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface, type OAuthProvider } from "@/modules/auth/auth.interface";
+import { EmailNotConfirmedError } from "@/modules/shared/errors";
 import { Button } from "./Button";
+import { ConfirmEmailForm } from "./ConfirmEmailForm";
 import { useT } from "./LocaleProvider";
 import { Field, inputClass, PasswordField, PasswordRequirementsList } from "./PasswordFields";
 
@@ -61,11 +63,14 @@ export function AuthForm({ mode }: AuthFormProps) {
     searchParams.get("error") === "oauth_failed" ? t("auth.oauthFailed") : null,
   );
   const [submitting, setSubmitting] = useState(false);
-  // Set instead of redirecting when Supabase Auth's "Confirm email" setting is on:
-  // signUp() then returns no session until
-  // the confirmation link is clicked, so pushing to "/" would just get bounced back to
-  // /login by proxy.ts with no explanation.
-  const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(false);
+  // The address that waits for the code from its email. Set instead of redirecting: there is no
+  // session until then, so proxy.ts would send "/" back to /login with no explanation.
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+
+  function openDashboard() {
+    router.push("/");
+    router.refresh();
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -85,19 +90,26 @@ export function AuthForm({ mode }: AuthFormProps) {
           confirmPassword,
         });
         if (!hasSession) {
-          setNeedsEmailConfirmation(true);
+          setUnconfirmedEmail(email.trim());
           setSubmitting(false);
           return;
         }
       }
     } catch (err) {
-      setError(errorText(err, t));
+      const address = identifier.trim();
+      if (err instanceof EmailNotConfirmedError && address.includes("@")) {
+        // The code of the sign-up may be long gone. If the new one cannot be sent, the next screen
+        // has a button to ask again.
+        await authInterface.sendNewCode(supabase, address).catch(() => undefined);
+        setUnconfirmedEmail(address);
+      } else {
+        setError(errorText(err, t));
+      }
       setSubmitting(false);
       return;
     }
 
-    router.push("/");
-    router.refresh();
+    openDashboard();
   }
 
   async function handleOAuth(provider: OAuthProvider) {
@@ -112,153 +124,138 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
   }
 
+  function goToSignIn() {
+    if (mode === "signup") router.push("/login");
+    else setUnconfirmedEmail(null);
+  }
+
+  if (unconfirmedEmail) {
+    return <ConfirmEmailForm email={unconfirmedEmail} onConfirmed={openDashboard} onBack={goToSignIn} />;
+  }
+
   return (
     <>
-        {needsEmailConfirmation ? (
-          <>
-            <div className="flex flex-col items-center gap-3 text-center">
-              <span className="flex size-12 items-center justify-center rounded-full bg-surface-container-high text-primary">
-                <Envelope aria-hidden="true" size={24} />
-              </span>
-              <div>
-                <h2 className="text-balance font-display text-2xl font-semibold text-on-surface">{t("auth.checkEmail.title")}</h2>
-                <p className="mt-1 font-body text-sm text-text-muted">
-                  {t("auth.checkEmail.before")} <span className="text-on-surface">{email}</span>.{" "}
-                  {t("auth.checkEmail.after")}
-                </p>
-              </div>
-            </div>
-            <Link href="/login" className="mt-6 block">
-              <Button type="button" className="w-full">
-                {t("auth.backToSignIn")}
-              </Button>
-            </Link>
-          </>
-        ) : (
-          <>
-            <h2 className="text-balance font-display text-3xl font-semibold text-on-surface">{t(copy.title)}</h2>
-            <p className="mt-2 font-body text-base text-on-surface-variant">{t(copy.subtitle)}</p>
+      <h2 className="text-balance font-display text-3xl font-semibold text-on-surface">{t(copy.title)}</h2>
+      <p className="mt-2 font-body text-base text-on-surface-variant">{t(copy.subtitle)}</p>
 
-            <div className="mt-6 grid grid-cols-3 gap-2">
-              {OAUTH_PROVIDERS.map(({ provider, label, icon }) => (
-                <Button
-                  key={provider}
-                  type="button"
-                  variant="ghost"
-                  onClick={() => handleOAuth(provider)}
-                  className="gap-1.5 px-2!"
-                >
-                  {icon}
-                  {label}
-                </Button>
-              ))}
-            </div>
-
-            <div className="mt-6 flex items-center gap-3">
-              <span className="h-px flex-1 bg-outline-variant" />
-              <span className="font-body text-sm text-text-muted">{t("auth.or")}</span>
-              <span className="h-px flex-1 bg-outline-variant" />
-            </div>
-
-            {/* "post": sent before the page is ready, the browser must not put the password in the address. */}
-            <form method="post" onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
-          {mode === "signup" && (
-            <Field label={t("common.username")} icon={<User aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}>
-              <input
-                type="text"
-                value={username}
-                onChange={(inputEvent) => setUsername(inputEvent.target.value)}
-                placeholder="janedoe…"
-                name="username"
-                spellCheck={false}
-                autoCapitalize="none"
-                required
-                autoComplete="username"
-                className={inputClass}
-              />
-            </Field>
-          )}
-
-          {mode === "signup" ? (
-            <Field label={t("auth.field.email")} icon={<Envelope aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}>
-              <input
-                type="email"
-                value={email}
-                onChange={(inputEvent) => setEmail(inputEvent.target.value)}
-                placeholder="name@example.com…"
-                name="email"
-                inputMode="email"
-                spellCheck={false}
-                autoCapitalize="none"
-                required
-                autoComplete="email"
-                className={inputClass}
-              />
-            </Field>
-          ) : (
-            <Field
-              label={t("auth.field.identifier")}
-              icon={<User aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}
-            >
-              <input
-                type="text"
-                value={identifier}
-                onChange={(inputEvent) => setIdentifier(inputEvent.target.value)}
-                placeholder="janedoe or name@example.com…"
-                name="identifier"
-                spellCheck={false}
-                autoCapitalize="none"
-                required
-                autoComplete="username"
-                className={inputClass}
-              />
-            </Field>
-          )}
-
-          <PasswordField
-            label={t("auth.field.password")}
-            value={password}
-            onChange={setPassword}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          />
-
-          {mode === "login" && (
-            <Link
-              href="/forgot-password"
-              className="-my-2 self-end py-2 font-body text-sm text-primary underline underline-offset-2 hover:text-on-surface"
-            >
-              {t("auth.forgot.link")}
-            </Link>
-          )}
-
-          {mode === "signup" && (
-            <>
-              <PasswordRequirementsList password={password} />
-
-              <PasswordField
-                label={t("auth.field.confirmPassword")}
-                value={confirmPassword}
-                onChange={setConfirmPassword}
-                autoComplete="new-password"
-              />
-            </>
-          )}
-
-          {error && <p role="alert" className="font-body text-sm text-error">{error}</p>}
-
-          <Button type="submit" disabled={submitting} className="mt-2 w-full">
-            {submitting ? t("common.pleaseWait") : t(copy.submitLabel)}
+      <div className="mt-6 grid grid-cols-3 gap-2">
+        {OAUTH_PROVIDERS.map(({ provider, label, icon }) => (
+          <Button
+            key={provider}
+            type="button"
+            variant="ghost"
+            onClick={() => handleOAuth(provider)}
+            className="gap-1.5 px-2!"
+          >
+            {icon}
+            {label}
           </Button>
-        </form>
+        ))}
+      </div>
 
-            <p className="mt-6 text-center font-body text-sm text-text-muted">
-              {t(copy.switchPrompt)}{" "}
-              <Link href={copy.switchHref} className="text-primary underline underline-offset-2 hover:text-on-surface">
-                {t(copy.switchLabel)}
-              </Link>
-            </p>
+      <div className="mt-6 flex items-center gap-3">
+        <span className="h-px flex-1 bg-outline-variant" />
+        <span className="font-body text-sm text-text-muted">{t("auth.or")}</span>
+        <span className="h-px flex-1 bg-outline-variant" />
+      </div>
+
+      {/* "post": sent before the page is ready, the browser must not put the password in the address. */}
+      <form method="post" onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+        {mode === "signup" && (
+          <Field label={t("common.username")} icon={<User aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}>
+            <input
+              type="text"
+              value={username}
+              onChange={(inputEvent) => setUsername(inputEvent.target.value)}
+              placeholder="janedoe…"
+              name="username"
+              spellCheck={false}
+              autoCapitalize="none"
+              required
+              autoComplete="username"
+              className={inputClass}
+            />
+          </Field>
+        )}
+
+        {mode === "signup" ? (
+          <Field label={t("auth.field.email")} icon={<Envelope aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}>
+            <input
+              type="email"
+              value={email}
+              onChange={(inputEvent) => setEmail(inputEvent.target.value)}
+              placeholder="name@example.com…"
+              name="email"
+              inputMode="email"
+              spellCheck={false}
+              autoCapitalize="none"
+              required
+              autoComplete="email"
+              className={inputClass}
+            />
+          </Field>
+        ) : (
+          <Field
+            label={t("auth.field.identifier")}
+            icon={<User aria-hidden="true" size={18} className="shrink-0 text-text-muted" />}
+          >
+            <input
+              type="text"
+              value={identifier}
+              onChange={(inputEvent) => setIdentifier(inputEvent.target.value)}
+              placeholder="janedoe or name@example.com…"
+              name="identifier"
+              spellCheck={false}
+              autoCapitalize="none"
+              required
+              autoComplete="username"
+              className={inputClass}
+            />
+          </Field>
+        )}
+
+        <PasswordField
+          label={t("auth.field.password")}
+          value={password}
+          onChange={setPassword}
+          autoComplete={mode === "signup" ? "new-password" : "current-password"}
+        />
+
+        {mode === "login" && (
+          <Link
+            href="/forgot-password"
+            className="-my-2 self-end py-2 font-body text-sm text-primary underline underline-offset-2 hover:text-on-surface"
+          >
+            {t("auth.forgot.link")}
+          </Link>
+        )}
+
+        {mode === "signup" && (
+          <>
+            <PasswordRequirementsList password={password} />
+
+            <PasswordField
+              label={t("auth.field.confirmPassword")}
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              autoComplete="new-password"
+            />
           </>
         )}
+
+        {error && <p role="alert" className="font-body text-sm text-error">{error}</p>}
+
+        <Button type="submit" disabled={submitting} className="mt-2 w-full">
+          {submitting ? t("common.pleaseWait") : t(copy.submitLabel)}
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center font-body text-sm text-text-muted">
+        {t(copy.switchPrompt)}{" "}
+        <Link href={copy.switchHref} className="text-primary underline underline-offset-2 hover:text-on-surface">
+          {t(copy.switchLabel)}
+        </Link>
+      </p>
     </>
   );
 }

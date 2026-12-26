@@ -11,6 +11,7 @@ import {
 } from "@supabase/supabase-js";
 import {
   AppError,
+  EmailNotConfirmedError,
   NetworkError,
   NotAuthenticatedError,
   ResetLinkError,
@@ -22,6 +23,8 @@ export type OAuthProvider = "google" | "discord" | "github";
 
 const EMAIL_IN_USE = "That email is already in use. Sign in or reset your password instead.";
 const TOO_MANY_ATTEMPTS = "Too many attempts. Please wait a few minutes and try again.";
+const WRONG_CODE = "That code is wrong or has expired.";
+const CODE_JUST_SENT = "A code was sent less than a minute ago. Please wait a moment and try again.";
 
 function toAuthError(error: AuthError): AppError {
   if (error.code === "over_request_rate_limit") return new ValidationError(TOO_MANY_ATTEMPTS);
@@ -32,7 +35,7 @@ function toUsernameSignInError(error: unknown): AppError {
   if (error instanceof FunctionsFetchError) return new NetworkError();
   const status = error instanceof FunctionsHttpError ? (error.context as Response).status : 0;
   if (status === 400 || status === 401) return new ValidationError("Invalid username/email or password.");
-  if (status === 403) return new AppError("auth_failed", "Email not confirmed");
+  if (status === 403) return new EmailNotConfirmedError();
   if (status === 429) return new ValidationError(TOO_MANY_ATTEMPTS);
   return new AppError("database_error", "The username-sign-in function failed.");
 }
@@ -46,6 +49,7 @@ function toUsernameSignInError(error: unknown): AppError {
 export const authRepository = {
   async signInWithPassword(supabase: SupabaseClient, email: string, password: string): Promise<void> {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error?.code === "email_not_confirmed") throw new EmailNotConfirmedError();
     if (error) throw new AppError("auth_failed", error.message);
   },
 
@@ -66,7 +70,7 @@ export const authRepository = {
 
   /** Returns whether a session was issued immediately - false when Supabase Auth's
    * "Confirm email" setting is on, since signUp() then returns a user but no session
-   * until the confirmation link is clicked (a Dashboard toggle, not something this
+   * until the code from the email is typed in (a Dashboard toggle, not something this
    * codebase controls). */
   async signUp(
     supabase: SupabaseClient,
@@ -82,6 +86,20 @@ export const authRepository = {
     // because people waited for an email that never came.
     if (data.user?.identities?.length === 0) throw new ValidationError(EMAIL_IN_USE);
     return { hasSession: data.session !== null };
+  },
+
+  /** Confirms the address of a new account and signs the person in. */
+  async confirmEmail(supabase: SupabaseClient, email: string, code: string): Promise<void> {
+    const { error } = await supabase.auth.verifyOtp({ type: "email", email, token: code });
+    // Supabase gives the same answer for a wrong code and for an old one.
+    if (error) throw error.code === "otp_expired" ? new ValidationError(WRONG_CODE) : toAuthError(error);
+  },
+
+  /** The code sent before stops working. */
+  async sendNewCode(supabase: SupabaseClient, email: string): Promise<void> {
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    if (error?.code === "over_email_send_rate_limit") throw new ValidationError(CODE_JUST_SENT);
+    if (error) throw toAuthError(error);
   },
 
   /** Browser-only: supabase-js navigates the page to the provider's consent screen itself

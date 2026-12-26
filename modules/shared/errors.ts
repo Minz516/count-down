@@ -37,6 +37,14 @@ export class ResetLinkError extends AppError {
   }
 }
 
+/** The password is right, but the code from the sign-up email was never typed in. */
+export class EmailNotConfirmedError extends AppError {
+  constructor() {
+    super("email_not_confirmed", "Your email is not confirmed yet. Sign in with the email itself to get a code.");
+    this.name = "EmailNotConfirmedError";
+  }
+}
+
 /** The request never reached the server. */
 export class NetworkError extends AppError {
   constructor(message = "Failed to fetch") {

@@ -13,8 +13,12 @@ test("the reset email opens the page that reads the secret after the #", () => {
   expect(fs.readFileSync("components/ResetPasswordForm.tsx", "utf8")).toContain('get("token_hash")');
 });
 
-test("the sign-up email uses the link that confirms the address", () => {
-  expect(linksOf(read("confirmation"))).toEqual(["{{ .ConfirmationURL }}", "{{ .ConfirmationURL }}"]);
+// Mail scanners of schools and companies open every link, which confirmed addresses nobody had read.
+test("the sign-up email shows the code in both languages and has no link", () => {
+  const html = read("confirmation");
+  expect(html.match(/{{ \.Token }}/g)).toHaveLength(2);
+  expect(linksOf(html)).toEqual([]);
+  expect(html).not.toContain("ConfirmationURL");
 });
 
 for (const name of ["recovery", "confirmation"]) {

@@ -5,20 +5,16 @@
         <tr><td style="padding:28px 24px">
         <div lang="vi">
           <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#0f1d21">Xác nhận email của bạn</h1>
-          <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#2f4248">Chào mừng bạn đến với Countdown. Hãy bấm nút bên dưới để kích hoạt tài khoản, rồi đăng nhập.</p>
-          <p style="margin:0 0 20px">
-            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 24px;border-radius:24px;background:#12404c;color:#eef9fb;font-size:16px;font-weight:bold;text-decoration:none">Xác nhận email</a>
-          </p>
-          <p style="margin:0;font-size:14px;line-height:1.5;color:#455a62">Nếu bạn không đăng ký Countdown, hãy bỏ qua thư này.</p>
+          <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#2f4248">Chào mừng bạn đến với Countdown. Hãy nhập mã này ở nơi bạn vừa đăng ký, trong app hoặc trên web. Mã dùng được trong 1 giờ.</p>
+          <p style="margin:0 0 20px;padding:16px;border-radius:12px;background:#edf2f3;font-size:28px;line-height:1.3;font-weight:bold;letter-spacing:3px;text-align:center;color:#0f1d21">{{ .Token }}</p>
+          <p style="margin:0;font-size:14px;line-height:1.5;color:#455a62">Đừng đưa mã này cho ai. Nếu bạn không đăng ký Countdown, hãy bỏ qua thư này.</p>
         </div>
         <hr style="margin:28px 0;border:0;border-top:1px solid #bccacf">
         <div lang="en">
           <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#0f1d21">Confirm your email</h1>
-          <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#2f4248">Welcome to Countdown. Use the button below to activate your account, then sign in.</p>
-          <p style="margin:0 0 20px">
-            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 24px;border-radius:24px;background:#12404c;color:#eef9fb;font-size:16px;font-weight:bold;text-decoration:none">Confirm email</a>
-          </p>
-          <p style="margin:0;font-size:14px;line-height:1.5;color:#455a62">If you didn't sign up for Countdown, ignore this email.</p>
+          <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#2f4248">Welcome to Countdown. Type this code where you signed up, in the app or on the web site. It works for 1 hour.</p>
+          <p style="margin:0 0 20px;padding:16px;border-radius:12px;background:#edf2f3;font-size:28px;line-height:1.3;font-weight:bold;letter-spacing:3px;text-align:center;color:#0f1d21">{{ .Token }}</p>
+          <p style="margin:0;font-size:14px;line-height:1.5;color:#455a62">Don't share this code with anyone. If you didn't sign up for Countdown, ignore this email.</p>
         </div>
         </td></tr>
       </table>

@@ -78,6 +78,17 @@ export const authService = {
     await authRepository.signInWithUsername(supabase, trimmed, password);
   },
 
+  async confirmEmail(supabase: SupabaseClient, email: string, code: string): Promise<void> {
+    // People copy a code with spaces around or inside it.
+    const digits = code.replace(/\D/g, "");
+    if (!digits) throw new ValidationError("Enter the code from the email.");
+    await authRepository.confirmEmail(supabase, email.trim(), digits);
+  },
+
+  sendNewCode(supabase: SupabaseClient, email: string): Promise<void> {
+    return authRepository.sendNewCode(supabase, email.trim());
+  },
+
   /** `redirectTo` is supplied by the caller rather than constructed here, keeping this
    * module free of `window` references like the rest of it. */
   signInWithOAuth(supabase: SupabaseClient, provider: OAuthProvider, redirectTo: string): Promise<void> {
