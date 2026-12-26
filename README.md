@@ -111,8 +111,9 @@ Authentication:
 
 - **Password rules:** at least 8 characters with lowercase, uppercase, digits and symbols, the same as
   `lib/passwordStrength.ts`.
-- **Email OTP length:** 10. The emails do not show the code, but Supabase accepts it instead of the
-  link, so it must be too long to guess.
+- **Email OTP length:** 10. The sign-up email shows this code, and the person types it in.
+  Supabase also accepts a code of the same length instead of the link that resets a password, so a short one makes
+  it easier to guess the way into an account.
 
 ## Scheduled job (Discord digest + notifications)
 

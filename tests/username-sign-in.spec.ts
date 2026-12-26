@@ -128,7 +128,7 @@ test.describe("signing in on the site", () => {
 
   for (const [status, message] of [
     [401, "Invalid username/email or password."],
-    [403, "Email not confirmed"],
+    [403, "Your email is not confirmed yet."],
     [429, "Too many attempts. Please wait a few minutes and try again."],
   ] as const) {
     test(`status ${status} is explained and no session is set`, async () => {
