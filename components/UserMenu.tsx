@@ -7,6 +7,7 @@ import { Gear, PencilSimple, SignOut } from "@phosphor-icons/react/ssr";
 import { Avatar } from "./Avatar";
 import { EditProfileModal } from "./EditProfileModal";
 import { LanguageMenuItem } from "./LanguageToggle";
+import { MenuPanel } from "./MenuPanel";
 import { ThemeMenuItem } from "./ThemeToggle";
 import { createClient } from "@/lib/supabase/client";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
@@ -68,49 +69,44 @@ export function UserMenu() {
         <Avatar src={profile?.avatar_url ?? null} alt="" size={30} />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 popover mt-1 w-60 overflow-hidden p-1.5"
+      <MenuPanel open={open} className="mt-1 w-60 p-1.5">
+        {profile && (
+          <p className="truncate px-3 py-2 font-body text-sm text-text-muted">{profile.username}</p>
+        )}
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            close();
+            setEditOpen(true);
+          }}
+          className="menu-item"
         >
-          {profile && (
-            <p className="truncate px-3 py-2 font-body text-sm text-text-muted">{profile.username}</p>
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              close();
-              setEditOpen(true);
-            }}
-            className="menu-item"
-          >
-            <PencilSimple aria-hidden="true" size={16} />
-            {t("menu.editProfile")}
-          </button>
-          {/* Settings lives in the menu on small screens, where the header has no room for a gear. */}
-          <Link
-            href="/settings"
-            role="menuitem"
-            onClick={close}
-            className="menu-item sm:hidden"
-          >
-            <Gear aria-hidden="true" size={16} />
-            {t("nav.settings")}
-          </Link>
-          <ThemeMenuItem onSelect={close} />
-          <LanguageMenuItem onSelect={close} />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handleLogout}
-            className="menu-item"
-          >
-            <SignOut aria-hidden="true" size={16} />
-            {t("menu.logOut")}
-          </button>
-        </div>
-      )}
+          <PencilSimple aria-hidden="true" size={16} />
+          {t("menu.editProfile")}
+        </button>
+        {/* Settings lives in the menu on small screens, where the header has no room for a gear. */}
+        <Link
+          href="/settings"
+          role="menuitem"
+          onClick={close}
+          className="menu-item sm:hidden"
+        >
+          <Gear aria-hidden="true" size={16} />
+          {t("nav.settings")}
+        </Link>
+        <ThemeMenuItem onSelect={close} />
+        <LanguageMenuItem onSelect={close} />
+        <button
+          type="button"
+          role="menuitem"
+          onClick={handleLogout}
+          className="menu-item"
+        >
+          <SignOut aria-hidden="true" size={16} />
+          {t("menu.logOut")}
+        </button>
+      </MenuPanel>
 
       {editOpen && userId && (
         <EditProfileModal

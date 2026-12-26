@@ -181,7 +181,7 @@ export function GroupsListClient({ initialGroups }: GroupsListClientProps) {
       {initialGroups.length === 0 ? (
         <div className="flex flex-col items-start gap-3 py-12">
           <UsersThree aria-hidden="true" size={32} className="text-text-muted" />
-          <h2 className="text-balance font-display text-3xl font-semibold text-on-surface">{t("groups.empty.title")}</h2>
+          <h2 className="text-balance font-display text-3xl tracking-tight font-semibold text-on-surface">{t("groups.empty.title")}</h2>
           <p className="max-w-[50ch] font-body text-lg text-on-surface-variant">
             {t("groups.empty.body")}
           </p>

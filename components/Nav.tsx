@@ -114,7 +114,7 @@ export function Nav({ onAddEvent }: NavProps) {
 
       <nav
         aria-label={t("nav.primary")}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant glass pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="mx-auto grid max-w-md grid-cols-2">
           {TABS.map(({ href, label, icon: Icon, isActive }) => {

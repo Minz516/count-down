@@ -12,7 +12,7 @@ export function EmptyState({ onAddEvent }: { onAddEvent: () => void }) {
       <div aria-hidden="true" className="heat-light absolute inset-0 -z-10 max-sm:-top-32" />
       <div className="mx-auto max-w-[1240px] px-4 pt-24 pb-40 sm:px-8 sm:pt-36 lg:px-12">
         <PluckWire />
-        <h2 className="mt-12 text-balance font-display text-[clamp(1.875rem,4.4vw,3.5rem)] leading-[1.06] font-semibold text-on-surface">
+        <h2 className="mt-12 text-balance font-display text-[clamp(1.875rem,4.4vw,3.5rem)] tracking-tight leading-[1.06] font-semibold text-on-surface">
           {t("dashboard.empty.title")}
         </h2>
         <p className="mt-3 max-w-[50ch] font-body text-lg text-on-surface-variant">{t("dashboard.empty.body")}</p>

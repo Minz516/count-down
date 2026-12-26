@@ -198,7 +198,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
 
       {/* Plain conditional, not AnimatePresence - nested inside EventForm's own
           AnimatePresence, an exit animation here got stuck (opacity:0 but never
-          unmounted). The opening animation is plain CSS (`.popover`), so only the exit fade
+          unmounted). The opening animation is plain CSS (`.popover-grow`), so only the exit fade
           is sacrificed. */}
       {open && (
         <CalendarPopup

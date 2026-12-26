@@ -83,10 +83,10 @@ export function CalendarPopup({ selectedDate, side, buttonRef, onSelect, onClose
       aria-modal="false"
       aria-label={t("date.chooseDate")}
       className={clsx(
-        "absolute left-0 z-20 popover w-[17rem] p-3",
+        "absolute left-0 z-20 popover popover-grow w-[17rem] p-3",
         side === "above" ? "bottom-full mb-2" : "top-full mt-2",
       )}
-      // It grows out of the field; `.popover` alone grows from the right, for the menus of the header.
+      // It grows out of the field, whichever side it opens on.
       style={{ transformOrigin: side === "above" ? "bottom left" : "top left" }}
     >
       <div className="flex items-center justify-between">

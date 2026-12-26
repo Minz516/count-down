@@ -88,6 +88,13 @@ const litPairs = ["primary", "status-soon", "status-today", "status-past"].flatM
   ["on-surface-variant", heat],
 ]);
 
+// text on glass (.glass, .dock): the surface at --glass, over the strongest colours a page can
+// put behind it. The blur is left out, so the real picture is always calmer than this.
+const glass = parseFloat(css.match(/--glass:\s*([\d.]+)%/)[1]) / 100;
+const glassPairs = ["on-surface", "text-muted", "primary"].flatMap((fg) =>
+  ["on-surface", "primary", "primary-container", "status-soon", "status-today"].map((behind) => [fg, behind]),
+);
+
 let failures = 0;
 function run(name, t) {
   console.log("\n== " + name);
@@ -109,6 +116,12 @@ function run(name, t) {
     const ok = r >= TEXT;
     if (!ok) failures++;
     console.log((ok ? "pass " : "FAIL ") + r.toFixed(2).padStart(5) + " (min 4.5)  " + fg + " in the light of " + heat);
+  }
+  for (const [fg, behind] of glassPairs) {
+    const r = ratio(t[fg], mix(t.surface, t[behind], glass));
+    const ok = r >= TEXT;
+    if (!ok) failures++;
+    console.log((ok ? "pass " : "FAIL ") + r.toFixed(2).padStart(5) + " (min 4.5)  " + fg + " on glass over " + behind);
   }
 }
 run("dark", dark);

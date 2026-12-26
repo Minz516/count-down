@@ -506,7 +506,6 @@ body {
   position: fixed;
   inset: 0 0 auto;
   z-index: 40;
-  background: var(--surface);
   translate: 0 -110%;
   transition: translate 420ms var(--ease-wire);
 }
@@ -635,6 +634,18 @@ body {
   }
 }
 
+/* Glass: the menus of the header, the docked countdown and the bottom tabs. The heat of the digits shows through as a
+   blurred glow. --glass is how much of the surface stays; scripts/check-contrast.mjs reads it and
+   checks the text over the brightest and darkest things that can lie behind. */
+:root {
+  --glass: 86%;
+}
+.glass,
+.dock {
+  background: color-mix(in srgb, var(--surface) var(--glass), transparent);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
 .scrim {
   position: fixed;
   inset: 0;
@@ -650,6 +661,21 @@ body {
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .scrim {
     background: color-mix(in srgb, var(--on-surface) 28%, transparent);
+  }
+}
+
+/* People who ask their system for less transparency or more contrast get solid surfaces. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass: 100%;
+  }
+  .glass,
+  .dock,
+  .scrim {
+    backdrop-filter: none;
+  }
+  :root .scrim {
+    background: var(--surface-deep);
   }
 }
 
@@ -868,9 +894,8 @@ body {
   .content-rise {
     animation: content-rise 420ms var(--ease-wire) both;
   }
-  .popover {
+  .popover-grow {
     animation: popover-in 220ms var(--ease-wire);
-    transform-origin: top right;
   }
   /* The timeline's wire runs on as it scrolls into view, piece by piece. */
   @supports (animation-timeline: view()) {

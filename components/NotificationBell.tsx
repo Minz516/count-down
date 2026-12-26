@@ -15,6 +15,7 @@ import { formatRelativeTime } from "@/lib/dateFormat";
 import type { NotificationDTO } from "@/modules/notifications/notifications.interface";
 import { useMenu } from "@/lib/useMenu";
 import { useT } from "./LocaleProvider";
+import { MenuPanel } from "./MenuPanel";
 
 /**
  * Account-scoped notification bell (event passed / due today-tomorrow -
@@ -85,89 +86,84 @@ export function NotificationBell() {
         )}
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 popover mt-2 w-88 max-w-[calc(100vw-2rem)] overflow-hidden"
-        >
-          <div className="flex items-center justify-between px-3 py-2.5">
-            <span className="font-display text-base font-semibold text-on-surface">
-              {t("nav.notifications")}
-            </span>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={handleMarkAllRead}
-                className="flex items-center gap-1 rounded-full font-body text-sm text-primary transition-colors hover:text-on-surface"
-              >
-                <CheckCircle aria-hidden="true" size={14} />
-                {t("notifications.markAll")}
-              </button>
-            )}
-          </div>
-
-          <div className="max-h-80 overflow-y-auto border-t border-primary-container/10">
-            {notifications === null ? (
-              <p className="px-3 py-4 text-center font-body text-sm text-text-muted">{t("common.loading")}</p>
-            ) : notifications.length === 0 ? (
-              <p className="px-3 py-4 text-center font-body text-sm text-text-muted">
-                {t("notifications.empty")}
-              </p>
-            ) : (
-              notifications.map((notification) => (
-                // A div, not a nested <button> - it contains its own delete button, and a
-                // button can't validly contain another button (same pattern as
-                // EventListItem.tsx's whole-card click target).
-                <div
-                  key={notification.id}
-                  role="menuitem"
-                  tabIndex={0}
-                  onClick={() => handleMarkRead(notification)}
-                  onKeyDown={(keyEvent) => {
-                    if (keyEvent.key === "Enter" || keyEvent.key === " ") {
-                      keyEvent.preventDefault();
-                      handleMarkRead(notification);
-                    }
-                  }}
-                  className="group flex w-full cursor-pointer items-start gap-2.5 border-b border-primary-container/10 px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-                >
-                  <span
-                    aria-hidden
-                    className={clsx(
-                      "mt-1.5 size-2 shrink-0 rounded-full",
-                      notification.is_read ? "bg-transparent" : "bg-primary",
-                    )}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={clsx(
-                        "font-body text-sm",
-                        notification.is_read ? "text-text-muted" : "text-on-surface",
-                      )}
-                    >
-                      {notification.message}
-                    </p>
-                    <p className="mt-0.5 font-body text-xs text-text-muted">
-                      {formatRelativeTime(notification.created_at, t)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(clickEvent) => {
-                      clickEvent.stopPropagation();
-                      handleDelete(notification);
-                    }}
-                    aria-label={t("notifications.delete")}
-                    className="icon-button shrink-0 hover:text-error focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-                  >
-                    <Trash aria-hidden="true" size={14} />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
+      <MenuPanel open={open} className="mt-2 w-88 max-w-[calc(100vw-2rem)]">
+        <div className="flex items-center justify-between px-3 py-2.5">
+          <span className="font-display text-base font-semibold text-on-surface">
+            {t("nav.notifications")}
+          </span>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAllRead}
+              className="flex items-center gap-1 rounded-full font-body text-sm text-primary transition-colors hover:text-on-surface"
+            >
+              <CheckCircle aria-hidden="true" size={14} />
+              {t("notifications.markAll")}
+            </button>
+          )}
         </div>
-      )}
+
+        <div className="max-h-80 overflow-y-auto border-t border-primary-container/10">
+          {notifications === null ? (
+            <p className="px-3 py-4 text-center font-body text-sm text-text-muted">{t("common.loading")}</p>
+          ) : notifications.length === 0 ? (
+            <p className="px-3 py-4 text-center font-body text-sm text-text-muted">
+              {t("notifications.empty")}
+            </p>
+          ) : (
+            notifications.map((notification) => (
+              // A div, not a nested <button> - it contains its own delete button, and a
+              // button can't validly contain another button (same pattern as
+              // EventListItem.tsx's whole-card click target).
+              <div
+                key={notification.id}
+                role="menuitem"
+                tabIndex={0}
+                onClick={() => handleMarkRead(notification)}
+                onKeyDown={(keyEvent) => {
+                  if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+                    keyEvent.preventDefault();
+                    handleMarkRead(notification);
+                  }
+                }}
+                className="group flex w-full cursor-pointer items-start gap-2.5 border-b border-primary-container/10 px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              >
+                <span
+                  aria-hidden
+                  className={clsx(
+                    "mt-1.5 size-2 shrink-0 rounded-full",
+                    notification.is_read ? "bg-transparent" : "bg-primary",
+                  )}
+                />
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={clsx(
+                      "font-body text-sm",
+                      notification.is_read ? "text-text-muted" : "text-on-surface",
+                    )}
+                  >
+                    {notification.message}
+                  </p>
+                  <p className="mt-0.5 font-body text-xs text-text-muted">
+                    {formatRelativeTime(notification.created_at, t)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation();
+                    handleDelete(notification);
+                  }}
+                  aria-label={t("notifications.delete")}
+                  className="icon-button shrink-0 hover:text-error focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                >
+                  <Trash aria-hidden="true" size={14} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </MenuPanel>
     </div>
   );
 }
