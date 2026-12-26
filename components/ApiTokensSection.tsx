@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { clsx } from "clsx";
 import { AnimatePresence } from "motion/react";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { apiTokensInterface, type ApiTokenDTO, type ApiTokenStatus } from "@/modules/apitokens/apitokens.interface";
 import { ApiTokenCreateDialog } from "./ApiTokenCreateDialog";
@@ -39,7 +40,7 @@ export function ApiTokensSection({ userId, initialTokens, loadFailed = false }: 
     try {
       setTokens(await apiTokensInterface.listTokens(createClient(), userId));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     }
   }
 
@@ -50,7 +51,7 @@ export function ApiTokensSection({ userId, initialTokens, loadFailed = false }: 
       await apiTokensInterface.revokeToken(createClient(), token.id);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     }
   }
 

@@ -5,6 +5,7 @@ import { X } from "@phosphor-icons/react/ssr";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { profilesInterface, type ProfileDTO } from "@/modules/profiles/profiles.interface";
 import { useT } from "./LocaleProvider";
@@ -68,7 +69,7 @@ export function EditProfileModal({ userId, initialProfile, onClose, onSaved }: E
       onSaved(updated);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
       setSaving(false);
     }
   }

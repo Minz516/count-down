@@ -1,5 +1,5 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { AppError } from "@/modules/shared/errors";
+import { isAuthRetryableFetchError, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { AppError, NetworkError, NotAuthenticatedError } from "@/modules/shared/errors";
 
 export type OAuthProvider = "google" | "facebook" | "discord" | "github";
 
@@ -47,6 +47,16 @@ export const authRepository = {
       data: { user },
     } = await supabase.auth.getUser();
     return user;
+  },
+
+  /** For actions: throws instead of returning `null`, so a form can say why nothing was saved. */
+  async requireUser(supabase: SupabaseClient): Promise<User> {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+    if (user) return user;
+    throw isAuthRetryableFetchError(error) ? new NetworkError() : new NotAuthenticatedError();
   },
 
   /** `null` if no profile matches - a pre-existing account (no `profiles` row) or a typo. */

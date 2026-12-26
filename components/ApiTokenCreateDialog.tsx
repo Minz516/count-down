@@ -2,11 +2,12 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { Check, Copy, X } from "@phosphor-icons/react/ssr";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { apiTokensInterface, type CreatedApiTokenDTO } from "@/modules/apitokens/apitokens.interface";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
-import { DateField } from "./DateField";
+import { DateField, hasInvalidDate } from "./DateField";
 import { useT } from "./LocaleProvider";
 
 interface ApiTokenCreateDialogProps {
@@ -31,8 +32,13 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
   const [created, setCreated] = useState<CreatedApiTokenDTO | null>(null);
   const [copied, setCopied] = useState<"token" | "command" | null>(null);
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Without this a mistyped expiry would create a token that never expires.
+    if (hasInvalidDate(event.currentTarget, expiryDate)) {
+      setError(t("date.invalid"));
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -43,7 +49,7 @@ export function ApiTokenCreateDialog({ onCreated, onClose }: ApiTokenCreateDialo
       setCreated(result);
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     } finally {
       setSubmitting(false);
     }

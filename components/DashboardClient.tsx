@@ -39,8 +39,7 @@ export function DashboardClient({
 
   async function handleCreate(input: EventInput) {
     const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
+    const user = await authInterface.requireUser(supabase);
 
     await eventsInterface.createEvent(supabase, user.id, input);
     setModal(null);
@@ -49,8 +48,7 @@ export function DashboardClient({
 
   async function handleUpdate(id: string, input: EventInput) {
     const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
+    const user = await authInterface.requireUser(supabase);
 
     await eventsInterface.updateEvent(supabase, user.id, id, input);
     setModal(null);
@@ -59,8 +57,7 @@ export function DashboardClient({
 
   async function handleDelete(id: string) {
     const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
+    const user = await authInterface.requireUser(supabase);
 
     await eventsInterface.deleteEvent(supabase, user.id, id);
     setModal(null);

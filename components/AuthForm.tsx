@@ -15,6 +15,7 @@ import {
   User,
 } from "@phosphor-icons/react/ssr";
 import { clsx } from "clsx";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface, type OAuthProvider } from "@/modules/auth/auth.interface";
 import { PASSWORD_REQUIREMENTS } from "@/lib/passwordStrength";
@@ -198,7 +199,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
       setSubmitting(false);
       return;
     }
@@ -215,7 +216,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       // further redirect/loading-state handling needed here.
       await authInterface.signInWithOAuth(supabase, provider, `${window.location.origin}/auth/callback`);
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     }
   }
 

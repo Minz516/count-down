@@ -5,6 +5,7 @@ import { CaretDown, Plus, Trash } from "@phosphor-icons/react/ssr";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { errorText } from "@/lib/errorText";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface } from "@/modules/auth/auth.interface";
 import { todosInterface } from "@/modules/todos/todos.interface";
@@ -64,18 +65,16 @@ export function TodoChecklist({
     formEvent.preventDefault();
     if (!newContent.trim() || submitting) return;
 
-    const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
-
     setSubmitting(true);
     setError(null);
     try {
+      const supabase = createClient();
+      const user = await authInterface.requireUser(supabase);
       const todo = await todosInterface.addTodo(supabase, user.id, event.id, newContent, items.length);
       setItems((current) => [...current, todo]);
       setNewContent("");
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.addItem"));
+      setError(errorText(err, t, "error.addItem"));
     } finally {
       setSubmitting(false);
     }
@@ -90,22 +89,20 @@ export function TodoChecklist({
     setError(null);
     try {
       const supabase = createClient();
-      const user = await authInterface.getCurrentUser(supabase);
-      if (!user) throw new Error("Not signed in.");
+      const user = await authInterface.requireUser(supabase);
       replace(await todosInterface.toggleTodo(supabase, user.id, todo.id, !todo.is_done));
-    } catch {
+    } catch (err) {
       replace(todo);
-      setError(t("error.generic"));
+      setError(errorText(err, t));
     }
   }
 
   async function handleDelete(todo: TodoDTO) {
     const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
-
+    const user = await authInterface.requireUser(supabase);
     await todosInterface.deleteTodo(supabase, user.id, todo.id);
     setItems((current) => current.filter((item) => item.id !== todo.id));
+    setPendingDelete(null);
   }
 
   return (
@@ -221,11 +218,7 @@ export function TodoChecklist({
           <ConfirmDialog
             title={t("todo.deleteTitle")}
             description={t("todo.deleteBody", { content: pendingDelete.content })}
-            onConfirm={() => {
-              const todo = pendingDelete;
-              setPendingDelete(null);
-              void handleDelete(todo);
-            }}
+            onConfirm={() => handleDelete(pendingDelete)}
             onCancel={() => setPendingDelete(null)}
           />
         )}

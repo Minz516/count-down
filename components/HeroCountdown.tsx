@@ -21,7 +21,7 @@ export function HeroCountdown({ event }: { event: EventDTO }) {
       {/* Taller on phones, where a group's name makes the header above this section taller too. */}
       <div aria-hidden="true" className="heat-light absolute inset-0 -z-20 max-sm:-top-32" />
       <div className="mx-auto max-w-[1240px] px-4 pt-10 pb-12 sm:px-8 sm:pt-14 sm:pb-16 lg:px-12">
-        <h2 className="max-w-[24ch] text-balance font-display text-[clamp(1.875rem,4.4vw,3.5rem)] leading-[1.06] font-semibold text-on-surface">
+        <h2 className="max-w-[24ch] text-balance break-words font-display text-[clamp(1.875rem,4.4vw,3.5rem)] leading-[1.06] font-semibold text-on-surface">
           {event.name}
         </h2>
         <p className="mt-3 font-body text-base text-on-surface-variant tabular-nums sm:text-lg">
@@ -33,7 +33,7 @@ export function HeroCountdown({ event }: { event: EventDTO }) {
         {countdown && <ElapsedWire createdAt={event.created_at} deadline={event.deadline} now={countdown.now} />}
 
         {event.description && (
-          <p className="mt-6 max-w-[65ch] font-body text-base text-on-surface-variant">{event.description}</p>
+          <p className="mt-6 max-w-[65ch] break-words font-body text-base text-on-surface-variant">{event.description}</p>
         )}
       </div>
     </section>

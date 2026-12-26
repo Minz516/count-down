@@ -57,7 +57,7 @@ export function EventsBoard({
       )}
 
       <div
-        className={`mx-auto grid max-w-[1240px] gap-14 px-4 pt-6 pb-32 sm:px-8 sm:pb-20 lg:items-start lg:gap-16 lg:px-12 ${
+        className={`mx-auto grid max-w-[1240px] gap-14 px-4 pt-6 pb-32 sm:px-8 md:pb-20 lg:items-start lg:gap-16 lg:px-12 ${
           activeEvents.length > 0 && hasAside ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]" : ""
         }`}
       >

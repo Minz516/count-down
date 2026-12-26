@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DatabaseError } from "@/modules/shared/errors";
+import { AppError, DatabaseError } from "@/modules/shared/errors";
 import type { GroupEntity } from "@/types/group";
 
 /**
@@ -144,7 +144,7 @@ export const groupsRepository = {
     // The RPC returns the bare `groups` row (no embedded count) - re-fetch it
     // with the member count filled in for display.
     const group = await groupsRepository.getById(supabase, (data as { id: string }).id);
-    if (!group) throw new DatabaseError("Joined the group but couldn't load it back.");
+    if (!group) throw new AppError("group_reload_failed", "Joined the group but couldn't load it back.");
     return group;
   },
 
@@ -163,7 +163,7 @@ export const groupsRepository = {
     const { error } = await supabase.rpc("update_group_name", { p_group_id: groupId, p_name: name });
     if (error) throw new DatabaseError(error.message);
     const group = await groupsRepository.getById(supabase, groupId);
-    if (!group) throw new DatabaseError("Renamed the group but couldn't load it back.");
+    if (!group) throw new AppError("group_reload_failed", "Renamed the group but couldn't load it back.");
     return group;
   },
 

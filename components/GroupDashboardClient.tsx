@@ -56,8 +56,7 @@ export function GroupDashboardClient({
 
   async function handleCreate(input: EventInput) {
     const supabase = createClient();
-    const user = await authInterface.getCurrentUser(supabase);
-    if (!user) return;
+    const user = await authInterface.requireUser(supabase);
 
     await eventsInterface.createGroupEvent(supabase, user.id, group.id, input);
     setModal(null);

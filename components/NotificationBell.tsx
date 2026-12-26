@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { Bell, CheckCircle, Trash } from "@phosphor-icons/react/ssr";
 import { clsx } from "clsx";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
@@ -13,6 +13,7 @@ import {
 import { fetchSession } from "@/lib/store/sessionSlice";
 import { formatRelativeTime } from "@/lib/dateFormat";
 import type { NotificationDTO } from "@/modules/notifications/notifications.interface";
+import { useMenu } from "@/lib/useMenu";
 import { useT } from "./LocaleProvider";
 
 /**
@@ -31,12 +32,11 @@ import { useT } from "./LocaleProvider";
 export function NotificationBell() {
   const t = useT();
   const dispatch = useAppDispatch();
-  const [open, setOpen] = useState(false);
+  const { containerRef, open, toggle } = useMenu<HTMLDivElement>();
   const userId = useAppSelector((state) => state.session.userId);
   const sessionStatus = useAppSelector((state) => state.session.status);
   const notifications = useAppSelector((state) => state.notifications.items);
   const notificationsStatus = useAppSelector((state) => state.notifications.status);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (sessionStatus === "idle") {
@@ -49,26 +49,6 @@ export function NotificationBell() {
       void dispatch(fetchNotifications(userId));
     }
   }, [userId, notificationsStatus, dispatch]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function handlePointerDown(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
 
   const unreadCount = notifications?.filter((notification) => !notification.is_read).length ?? 0;
 
@@ -93,8 +73,8 @@ export function NotificationBell() {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={t("nav.notifications")}
+        onClick={toggle}
+        aria-label={unreadCount > 0 ? t("nav.notificationsUnread", { n: unreadCount }) : t("nav.notifications")}
         aria-haspopup="menu"
         aria-expanded={open}
         className="icon-button relative"

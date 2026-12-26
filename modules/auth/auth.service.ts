@@ -88,4 +88,5 @@ export const authService = {
   },
 
   getCurrentUser: authRepository.getCurrentUser,
+  requireUser: authRepository.requireUser,
 };

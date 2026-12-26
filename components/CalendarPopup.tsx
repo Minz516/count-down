@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react/ssr";
 import { clsx } from "clsx";
-import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
 import { useLocale, useT } from "./LocaleProvider";
 
 interface CalendarPopupProps {
   /** "" or yyyy-mm-dd */
   selectedDate: string;
+  side: "above" | "below";
+  /** The button that opens and closes the calendar; a press on it is left to the button. */
+  buttonRef: RefObject<HTMLButtonElement | null>;
   onSelect: (date: string) => void;
-  onClose: () => void;
+  /** `returnFocus` is true when the keyboard closed it. */
+  onClose: (returnFocus: boolean) => void;
 }
 
 const WEEKDAY_HEADER = {
@@ -32,31 +34,41 @@ function toIsoDate(year: number, month: number, day: number): string {
 
 /** Month-grid date picker, one visual step brighter than its surrounding surface
  * since this app uses tonal layering instead of shadows to separate it. */
-export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopupProps) {
+export function CalendarPopup({ selectedDate, side, buttonRef, onSelect, onClose }: CalendarPopupProps) {
   const t = useT();
   const locale = useLocale();
   const selected = parseSelected(selectedDate);
   const today = new Date();
   const [viewMonth, setViewMonth] = useState(() => selected ?? today);
   const containerRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        onClose();
-      }
+      const target = event.target as Node;
+      if (!containerRef.current?.contains(target) && !buttonRef.current?.contains(target)) onClose(false);
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      // One Escape closes one thing: the form around the calendar must not hear this one.
+      event.stopPropagation();
+      onClose(true);
     }
     document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [onClose]);
+  }, [onClose, buttonRef]);
+
+  // On a short screen neither side has room; then bring the calendar into view, once it has its full
+  // size. Without an opening animation (reduced motion) that is at once.
+  useEffect(() => {
+    const opening = containerRef.current?.getAnimations() ?? [];
+    void Promise.allSettled(opening.map((animation) => animation.finished)).then(() => {
+      containerRef.current?.scrollIntoView({ block: "nearest", behavior: opening.length > 0 ? "smooth" : "auto" });
+    });
+  }, []);
 
   const year = viewMonth.getFullYear();
   const month = viewMonth.getMonth();
@@ -65,15 +77,17 @@ export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopup
   const monthLabel = viewMonth.toLocaleDateString(locale === "vi" ? "vi-VN" : "en-GB", { month: "long", year: "numeric" });
 
   return (
-    <m.div
+    <div
       ref={containerRef}
       role="dialog"
       aria-modal="false"
       aria-label={t("date.chooseDate")}
-      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.15 }}
-      className="absolute top-full left-0 z-20 popover mt-2 w-[17rem] p-3"
+      className={clsx(
+        "absolute left-0 z-20 popover w-[17rem] p-3",
+        side === "above" ? "bottom-full mb-2" : "top-full mt-2",
+      )}
+      // It grows out of the field; `.popover` alone grows from the right, for the menus of the header.
+      style={{ transformOrigin: side === "above" ? "bottom left" : "top left" }}
     >
       <div className="flex items-center justify-between">
         <button
@@ -137,6 +151,6 @@ export function CalendarPopup({ selectedDate, onSelect, onClose }: CalendarPopup
           );
         })}
       </div>
-    </m.div>
+    </div>
   );
 }

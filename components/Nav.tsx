@@ -28,7 +28,7 @@ const TABS = [
  *
  * Small screens: the top bar keeps only the logo, one Add Event button, the bell and the
  * account menu (Settings moves into that menu), and the Personal/Group tabs move to a
- * labelled bottom bar. From `sm` up the tabs sit in the header as before. The header's
+ * labelled bottom bar until `md`: between `sm` and `md` they would run under the Add Event button. The header's
  * inner width matches the page content width (max-w-[1240px]) so the two line up.
  */
 export function Nav({ onAddEvent }: NavProps) {
@@ -66,7 +66,7 @@ export function Nav({ onAddEvent }: NavProps) {
 
             <nav
               aria-label={t("nav.primary")}
-              className="relative isolate hidden items-center sm:flex"
+              className="relative isolate hidden items-center md:flex"
             >
               <span ref={pillRef} aria-hidden="true" className="nav-pill" />
               {TABS.map(({ href, label, icon: Icon, isActive }) => {
@@ -114,7 +114,7 @@ export function Nav({ onAddEvent }: NavProps) {
 
       <nav
         aria-label={t("nav.primary")}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="mx-auto grid max-w-md grid-cols-2">
           {TABS.map(({ href, label, icon: Icon, isActive }) => {

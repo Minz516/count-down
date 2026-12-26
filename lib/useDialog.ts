@@ -5,6 +5,9 @@ import { useEffect, useRef } from "react";
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Open dialogs, the topmost last: a question can open on top of a settings dialog. */
+const openPanels: HTMLElement[] = [];
+
 /**
  * Modal behaviour shared by ConfirmDialog, EventForm, EditProfileModal and GroupSettingsModal:
  * Escape closes, Tab stays inside the panel, focus moves in on open and returns to the opener on
@@ -42,9 +45,12 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
       if (dirty) event.preventDefault();
     };
 
+    // Heard on the document, not on the panel: a button that is disabled while it saves drops the
+    // focus on <body>, and the dialog must still answer then. A popup inside the dialog
+    // (CalendarPopup) takes Escape first by listening in the capture phase.
     const onKeyDown = (event: KeyboardEvent) => {
+      if (openPanels.at(-1) !== panel) return;
       if (event.key === "Escape") {
-        event.stopPropagation();
         onCloseRef.current();
         return;
       }
@@ -57,22 +63,26 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
       }
       const firstEl = focusable[0];
       const lastEl = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === firstEl || document.activeElement === panel)) {
+      const active = document.activeElement;
+      const outside = !panel.contains(active);
+      if (event.shiftKey && (outside || active === firstEl || active === panel)) {
         event.preventDefault();
         lastEl.focus();
-      } else if (!event.shiftKey && document.activeElement === lastEl) {
+      } else if (!event.shiftKey && (outside || active === lastEl)) {
         event.preventDefault();
         firstEl.focus();
       }
     };
 
     panel.addEventListener("input", markDirty);
-    panel.addEventListener("keydown", onKeyDown);
+    openPanels.push(panel);
+    document.addEventListener("keydown", onKeyDown);
     window.addEventListener("beforeunload", warnBeforeUnload);
 
     return () => {
       panel.removeEventListener("input", markDirty);
-      panel.removeEventListener("keydown", onKeyDown);
+      openPanels.splice(openPanels.indexOf(panel), 1);
+      document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("beforeunload", warnBeforeUnload);
       document.body.style.overflow = previousOverflow;
       opener?.focus?.({ preventScroll: true });

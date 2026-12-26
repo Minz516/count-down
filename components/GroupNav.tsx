@@ -61,7 +61,7 @@ export function GroupNav({ groupName, memberCount, onAddEvent, onOpenSettings }:
         </div>
 
         <div className="min-w-0 pb-4 sm:hidden">
-          <h1 className="font-display text-2xl font-semibold text-on-surface">{groupName}</h1>
+          <h1 className="break-words font-display text-2xl font-semibold text-on-surface">{groupName}</h1>
           <p className="whitespace-nowrap font-body text-sm text-text-muted">
             {t("nav.members", { n: memberCount })}
           </p>

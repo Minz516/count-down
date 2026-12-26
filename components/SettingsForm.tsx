@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { errorText } from "@/lib/errorText";
 import { maskWebhookUrl } from "@/lib/webhook";
 import { createClient } from "@/lib/supabase/client";
 import { authInterface } from "@/modules/auth/auth.interface";
@@ -46,8 +47,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
 
     try {
       const supabase = createClient();
-      const user = await authInterface.getCurrentUser(supabase);
-      if (!user) return;
+      const user = await authInterface.requireUser(supabase);
 
       await settingsInterface.saveSettings(supabase, user.id, {
         discord_webhook_url: effectiveWebhookUrl,
@@ -57,7 +57,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       setWebhookInput("");
       setMessage(t("settings.saved"));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     } finally {
       setSaving(false);
     }
@@ -70,8 +70,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
 
     try {
       const supabase = createClient();
-      const user = await authInterface.getCurrentUser(supabase);
-      if (!user) return;
+      const user = await authInterface.requireUser(supabase);
 
       await settingsInterface.saveSettings(supabase, user.id, {
         discord_webhook_url: null,
@@ -81,7 +80,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       setWebhookInput("");
       setMessage(t("settings.removed"));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     } finally {
       setSaving(false);
     }
@@ -96,7 +95,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       await settingsInterface.sendTestMessage(effectiveWebhookUrl);
       setMessage(t("settings.testSent"));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.sendTest"));
+      setError(errorText(err, t, "error.sendTest"));
     } finally {
       setTesting(false);
     }

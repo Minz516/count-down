@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, Copy, Plus, UsersThree } from "@phosphor-icons/react/ssr";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
+import { errorText } from "@/lib/errorText";
 import { focusIfFinePointer } from "@/lib/focus";
 import { createClient } from "@/lib/supabase/client";
 import { groupsInterface, type GroupDTO } from "@/modules/groups/groups.interface";
@@ -44,7 +45,7 @@ export function GroupsListClient({ initialGroups }: GroupsListClientProps) {
       setCreateOpen(false);
       router.refresh();
     } catch (err) {
-      setCreateError(err instanceof Error ? t.text(err.message) : t("error.createGroup"));
+      setCreateError(errorText(err, t, "error.createGroup"));
     } finally {
       setCreating(false);
     }
@@ -60,7 +61,7 @@ export function GroupsListClient({ initialGroups }: GroupsListClientProps) {
       const group = await groupsInterface.joinGroup(supabase, code);
       router.push(`/groups/${group.id}`);
     } catch (err) {
-      setJoinError(err instanceof Error ? t.text(err.message) : t("error.joinGroup"));
+      setJoinError(errorText(err, t, "error.joinGroup"));
       setJoining(false);
     }
   }

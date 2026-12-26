@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Gear, PencilSimple, SignOut } from "@phosphor-icons/react/ssr";
@@ -13,6 +13,7 @@ import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { notificationsCleared } from "@/lib/store/notificationsSlice";
 import { fetchSession, profileUpdated, sessionCleared } from "@/lib/store/sessionSlice";
 import { authInterface } from "@/modules/auth/auth.interface";
+import { useMenu } from "@/lib/useMenu";
 import { useT } from "./LocaleProvider";
 
 /**
@@ -31,38 +32,17 @@ export function UserMenu() {
   const t = useT();
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const [open, setOpen] = useState(false);
+  const { containerRef, open, toggle, close } = useMenu<HTMLDivElement>({ focusFirst: true });
   const [editOpen, setEditOpen] = useState(false);
   const userId = useAppSelector((state) => state.session.userId);
   const profile = useAppSelector((state) => state.session.profile);
   const status = useAppSelector((state) => state.session.status);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (status === "idle") {
       void dispatch(fetchSession());
     }
   }, [status, dispatch]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function handlePointerDown(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
 
   async function handleLogout() {
     const supabase = createClient();
@@ -79,7 +59,7 @@ export function UserMenu() {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
         aria-label={t("nav.accountMenu")}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -100,7 +80,7 @@ export function UserMenu() {
             type="button"
             role="menuitem"
             onClick={() => {
-              setOpen(false);
+              close();
               setEditOpen(true);
             }}
             className="menu-item"
@@ -112,14 +92,14 @@ export function UserMenu() {
           <Link
             href="/settings"
             role="menuitem"
-            onClick={() => setOpen(false)}
+            onClick={close}
             className="menu-item sm:hidden"
           >
             <Gear aria-hidden="true" size={16} />
             {t("nav.settings")}
           </Link>
-          <ThemeMenuItem onSelect={() => setOpen(false)} />
-          <LanguageMenuItem onSelect={() => setOpen(false)} />
+          <ThemeMenuItem onSelect={close} />
+          <LanguageMenuItem onSelect={close} />
           <button
             type="button"
             role="menuitem"

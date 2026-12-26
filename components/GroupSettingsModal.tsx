@@ -6,6 +6,7 @@ import { Check, Copy, PencilSimple, X } from "@phosphor-icons/react/ssr";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
+import { errorText } from "@/lib/errorText";
 import { maskWebhookUrl } from "@/lib/webhook";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { createClient } from "@/lib/supabase/client";
@@ -90,7 +91,7 @@ export function GroupSettingsModal({
       setWebhookInput("");
       setMessage(t("settings.saved"));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     } finally {
       setSaving(false);
     }
@@ -111,7 +112,7 @@ export function GroupSettingsModal({
       setWebhookInput("");
       setMessage(t("settings.removed"));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
     } finally {
       setSaving(false);
     }
@@ -129,7 +130,7 @@ export function GroupSettingsModal({
       setEditingName(false);
       router.refresh();
     } catch (err) {
-      setNameError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setNameError(errorText(err, t));
     } finally {
       setRenaming(false);
     }
@@ -144,7 +145,7 @@ export function GroupSettingsModal({
       await groupsInterface.deleteGroup(supabase, group.id);
       router.push("/groups");
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
       setConfirmingDelete(false);
       setDeleting(false);
     }
@@ -159,7 +160,7 @@ export function GroupSettingsModal({
       await groupSettingsInterface.sendTestMessage(effectiveWebhookUrl);
       setMessage(t("settings.testSentGroup"));
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.sendTest"));
+      setError(errorText(err, t, "error.sendTest"));
     } finally {
       setTesting(false);
     }

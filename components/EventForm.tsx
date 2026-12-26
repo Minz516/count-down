@@ -4,8 +4,9 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "@phosphor-icons/react/ssr";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
-import { DateField } from "./DateField";
+import { DateField, hasInvalidDate } from "./DateField";
 import { TimeField } from "./TimeField";
+import { errorText } from "@/lib/errorText";
 import {
   dayOfWeekLabel,
   fromDateTimeParts,
@@ -61,9 +62,13 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
   const isPastDeadline =
     !isRecurring && deadlineIso !== null && new Date(deadlineIso).getTime() < now;
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!isRecurring && hasInvalidDate(event.currentTarget, date)) {
+      setError(t("date.invalid"));
+      return;
+    }
     if (!name.trim() || !deadlineIso) {
       setError(isRecurring ? t("event.errorNameTime") : t("event.errorNameDeadline"));
       return;
@@ -81,7 +86,7 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
         recurrence_day_of_week: isRecurring ? dayOfWeek : null,
       });
     } catch (err) {
-      setError(err instanceof Error ? t.text(err.message) : t("error.generic"));
+      setError(errorText(err, t));
       setSubmitting(false);
     }
   }
@@ -126,7 +131,7 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
             {t("event.repeatsWeekly")}
           </SquishSwitch>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* A weekly event repeats on a weekday, so it collects a Day of week instead of a
                 calendar date - the deadline date is derived from it (see deadlineIso above). */}
             <Field label={isRecurring ? t("event.dayOfWeek") : t("event.deadlineDate")}>
