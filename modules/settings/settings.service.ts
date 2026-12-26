@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { settingsRepository } from "./settings.repository";
-import { postDiscordMessage, assertValidWebhook } from "./settings.discord";
+import { sendTestDigest, assertValidWebhook } from "./settings.discord";
 import { toUserSettingsDTO, type UserSettingsDTO } from "./settings.dto";
-import { ValidationError } from "@/modules/shared/errors";
+import type { Locale } from "@/lib/i18n";
 import type { UserSettingsInput } from "@/types/settings";
 
 export const settingsService = {
@@ -20,14 +20,7 @@ export const settingsService = {
     return toUserSettingsDTO(await settingsRepository.upsert(supabase, userId, input));
   },
 
-  async sendTestMessage(webhookUrl: string | null): Promise<void> {
-    if (!webhookUrl) {
-      throw new ValidationError("Add a webhook URL first.");
-    }
-    assertValidWebhook(webhookUrl);
-    await postDiscordMessage(
-      webhookUrl,
-      "🔔 This is a test message from Countdown - your daily digest will look like this.",
-    );
+  async sendTestMessage(webhookUrl: string | null, language: Locale): Promise<void> {
+    await sendTestDigest(webhookUrl, language);
   },
 };

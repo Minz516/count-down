@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { groupSettingsRepository } from "./group-settings.repository";
 import { toGroupSettingsDTO, type GroupSettingsDTO } from "./groups.dto";
-import { postDiscordMessage, assertValidWebhook } from "@/modules/settings/settings.interface";
-import { ValidationError } from "@/modules/shared/errors";
+import { sendTestDigest, assertValidWebhook } from "@/modules/settings/settings.interface";
+import type { Locale } from "@/lib/i18n";
 import type { GroupSettingsInput } from "@/types/group";
 
 export const groupSettingsService = {
@@ -20,14 +20,7 @@ export const groupSettingsService = {
     return toGroupSettingsDTO(await groupSettingsRepository.upsert(supabase, groupId, input));
   },
 
-  async sendTestMessage(webhookUrl: string | null): Promise<void> {
-    if (!webhookUrl) {
-      throw new ValidationError("Add a webhook URL first.");
-    }
-    assertValidWebhook(webhookUrl);
-    await postDiscordMessage(
-      webhookUrl,
-      "🔔 This is a test message from Countdown - this group's daily digest will look like this.",
-    );
+  async sendTestMessage(webhookUrl: string | null, language: Locale, groupName: string): Promise<void> {
+    await sendTestDigest(webhookUrl, language, groupName);
   },
 };
