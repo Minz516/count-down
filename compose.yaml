@@ -1,0 +1,34 @@
+# Development server in a container: docker compose up --watch
+# Needs .env.local; the production image is built from the Dockerfile without a target.
+services:
+  server:
+    build:
+      context: .
+      target: dev
+    env_file: .env.local
+    command: npm run dev -- --hostname 0.0.0.0
+    environment:
+      NODE_ENV: development
+    ports:
+      - 3000:3000
+    develop:
+      watch:
+        - action: sync
+          path: ./app
+          target: /usr/src/app/app
+        - action: sync
+          path: ./components
+          target: /usr/src/app/components
+        - action: sync
+          path: ./modules
+          target: /usr/src/app/modules
+        - action: sync
+          path: ./lib
+          target: /usr/src/app/lib
+        - action: rebuild
+          path: package.json
+        - action: rebuild
+          path: package-lock.json
+    # Alternative to Compose Watch (do not enable together with the watch rules):
+    # volumes:
+    #   - .:/usr/src/app
