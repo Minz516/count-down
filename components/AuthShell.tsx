@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AuthCountdown } from "./AuthCountdown";
+import { InfoLinks } from "./InfoLinks";
 import { LanguageButton } from "./LanguageToggle";
 import { LogoMark } from "./LogoMark";
 import { ThemeIconButton } from "./ThemeToggle";
@@ -23,6 +24,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <div className="auth-sheet">
         <div className="mx-auto w-full max-w-sm">
           {children}
+          <div className="mt-6">
+            <InfoLinks />
+          </div>
         </div>
       </div>
     </main>

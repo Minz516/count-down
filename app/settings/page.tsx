@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Nav } from "@/components/Nav";
 import { ApiTokensSection } from "@/components/ApiTokensSection";
+import { InfoLinks } from "@/components/InfoLinks";
 import { SettingsForm } from "@/components/SettingsForm";
 import { createClient } from "@/lib/supabase/server";
 import { apiTokensInterface } from "@/modules/apitokens/apitokens.interface";
@@ -55,6 +56,7 @@ export default async function SettingsPage() {
         <h1 className="font-display text-3xl tracking-tight font-semibold sm:text-4xl text-on-surface">{t("settings.title")}</h1>
         <SettingsForm initialSettings={settings} />
         <ApiTokensSection userId={userId} initialTokens={tokens} loadFailed={tokensFailed} />
+        <InfoLinks />
       </main>
     </div>
   );
