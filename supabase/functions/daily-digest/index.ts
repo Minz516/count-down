@@ -22,7 +22,8 @@
 // Supabase secrets (`SUPABASE_SERVICE_ROLE_KEY`), never in `.env.local` /
 // `NEXT_PUBLIC_*`.
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { buildDigestMessage, digestWindowEnd, type DigestEvent, type DigestLanguage, type DiscordMessage } from "./message.ts";
+import { buildDigestMessage, digestWindowEnd, isDiscordWebhook, type DigestEvent, type DigestLanguage, type DiscordMessage } from "./message.ts";
+import { mayStart } from "./access.ts";
 import { resolveRecipients } from "./recipients.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +61,12 @@ async function postDiscordMessage(webhookUrl: string, message: DiscordMessage): 
   }
 }
 
+/** Sends to an address that somebody saved. Looked at again here, because this server is what calls it. */
+async function postDigest(webhookUrl: string, message: DiscordMessage): Promise<void> {
+  if (!isDiscordWebhook(webhookUrl)) throw new Error("The saved address is not a Discord webhook.");
+  await postDiscordMessage(webhookUrl, message);
+}
+
 /** Personal digests - non-recurring, `group_id is null` (a user's own group-authored
  * events must not leak into their personal digest, same guard as events.repository.ts's
  * listByRecurrence). */
@@ -93,7 +100,7 @@ async function sendPersonalDigests(
       const message = buildDigestMessage(events as DigestEvent[], { now, language: row.digest_language });
 
       try {
-        await postDiscordMessage(row.discord_webhook_url, message);
+        await postDigest(row.discord_webhook_url, message);
         return { sent: true };
       } catch (err) {
         return { sent: false, failure: `user ${row.user_id}: ${err instanceof Error ? err.message : String(err)}` };
@@ -137,7 +144,7 @@ async function sendGroupDigests(
       });
 
       try {
-        await postDiscordMessage(row.discord_webhook_url, message);
+        await postDigest(row.discord_webhook_url, message);
         return { sent: true };
       } catch (err) {
         return {
@@ -234,14 +241,9 @@ async function generateNotifications(supabase: SupabaseClient, now: Date): Promi
   return { inserted: rows.length };
 }
 
-// Optional shared secret: Supabase's default
-// per-function JWT verification only proves the caller holds *some* valid Supabase JWT -
-// the public anon key (shipped to every browser) satisfies that trivially, so without this,
-// anyone could trigger this job on demand. Set via `supabase secrets set
-// DIGEST_CRON_SECRET=<random value>` and configure the cron invocation to send it as the
-// `x-cron-secret` header - the check is skipped (not enforced) if the
-// secret is left unset, so an existing deployment doesn't start failing merely by
-// redeploying this file before that secret is configured.
+// Needed: `supabase secrets set DIGEST_CRON_SECRET=<random value>`, and the schedule sends the same value as
+// the `x-cron-secret` header. The JWT check of Supabase is not enough, because the public key that every
+// browser has passes it. Without the secret nobody can start this job (access.ts).
 const CRON_SECRET = Deno.env.get("DIGEST_CRON_SECRET");
 
 /** Posts a one-line failure alert to a separate, dedicated health-check webhook (distinct
@@ -260,8 +262,8 @@ async function postHealthAlert(message: string): Promise<void> {
 }
 
 Deno.serve(async (req) => {
-  if (CRON_SECRET && req.headers.get("x-cron-secret") !== CRON_SECRET) {
-    console.error("Rejected invocation: missing/incorrect x-cron-secret header.");
+  if (!mayStart(req.headers.get("x-cron-secret"), CRON_SECRET)) {
+    console.error(CRON_SECRET ? "Rejected: missing or wrong x-cron-secret header." : "Rejected: DIGEST_CRON_SECRET is not set.");
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 

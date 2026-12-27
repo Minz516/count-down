@@ -167,6 +167,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               type="text"
               value={username}
               onChange={(inputEvent) => setUsername(inputEvent.target.value)}
+              maxLength={50}
               placeholder="janedoe…"
               name="username"
               spellCheck={false}

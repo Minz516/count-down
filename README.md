@@ -128,8 +128,8 @@ supabase functions deploy daily-digest
 ```
 
 `SUPABASE_SERVICE_ROLE_KEY` is auto-injected by Supabase — nothing to configure there.
-Optional: set `DIGEST_CRON_SECRET` to gate its invocation, and `HEALTH_WEBHOOK_URL` for a
-Discord alert if a run fails.
+Set `DIGEST_CRON_SECRET` to a long random text and let the schedule send it as the header `x-cron-secret`;
+without it the job refuses to run. Optional: `HEALTH_WEBHOOK_URL` for a Discord alert if a run fails.
 
 ## Content rules in groups
 

@@ -114,6 +114,7 @@ export function EditProfileModal({ userId, initialProfile, onClose, onSaved }: E
               type="text"
               value={username}
               onChange={(inputEvent) => setUsername(inputEvent.target.value)}
+              maxLength={50}
               name="username"
               spellCheck={false}
               autoCapitalize="none"
