@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // Signed-out screens are the only ones reachable without a real Supabase project. They cover the
 // shared building blocks (inputs, buttons, labels, focus, landmarks, color contrast) in both themes
 // at a desktop and a phone width, so a regression in those shows up here before it ships.
-const PAGES = ["/login", "/signup", "/forgot-password", "/reset-password", "/reset-password#token_hash=x"] as const;
+const PAGES = ["/login", "/signup", "/forgot-password", "/reset-password", "/reset-password#token_hash=x", "/privacy", "/support"] as const;
 const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },

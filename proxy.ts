@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/lib/i18n";
 
 // "/auth/callback" is included so the OAuth code-exchange request (proxy.ts runs before
 // its Route Handler, at a point where no session exists yet) isn't redirected to /login
@@ -7,6 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 const AUTH_ROUTES = ["/login", "/signup", "/auth/callback"];
 // Open to everyone: a password email must also work, and be asked for again, in a browser that is signed in.
 const OPEN_ROUTES = ["/forgot-password", "/reset-password"];
+// Texts that anyone may read. The app opens them with ?lang=, because it has its own language setting.
+const INFO_ROUTES = ["/privacy", "/support"];
 const MCP_PATH = "/api/mcp";
 
 /**
@@ -21,6 +24,16 @@ export async function proxy(request: NextRequest) {
   // in AUTH_ROUTES because that list also bounces signed-in users away.
   if (request.nextUrl.pathname === MCP_PATH) {
     return NextResponse.next({ request });
+  }
+
+  if (INFO_ROUTES.includes(request.nextUrl.pathname)) {
+    const lang = request.nextUrl.searchParams.get("lang");
+    if (!isLocale(lang)) return NextResponse.next({ request });
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("lang");
+    const answer = NextResponse.redirect(url);
+    answer.cookies.set(LOCALE_COOKIE, lang, { path: "/", maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: "lax" });
+    return answer;
   }
 
   const isAuthRoute = AUTH_ROUTES.includes(request.nextUrl.pathname);
