@@ -90,7 +90,11 @@ test.describe("who made an event", () => {
     const author = async () => (await all(db, "select author_id from public.events where id = $1", [id]))[0].author_id;
     expect(await author()).toBe(HA);
     for (const value of [BA, null]) {
-      await asUser(db, HA, "update public.events set author_id = $1 where id = $2", [value, id]);
+      await expect(
+        asUser(db, HA, "update public.events set author_id = $1 where id = $2", [value, id]),
+      ).rejects.toThrow("permission denied");
+      // Nor by a function of the database that forgets about it.
+      await db.query("update public.events set author_id = $1 where id = $2", [value, id]);
       expect(await author()).toBe(HA);
     }
   });
@@ -101,6 +105,26 @@ test.describe("who made an event", () => {
     await block(db, MINH, HA);
     await asUser(db, HA, "update public.events set group_id = $1 where id = $2", [GROUP, event]);
     expect(await seen(db, MINH)).toEqual([]);
+  });
+
+  test("is whoever puts the event into another group, so a block cannot be passed around", async () => {
+    const db = await createDb();
+    const other = "10000000-0000-0000-0000-000000000002";
+    await db.query("insert into public.groups (id, name, invite_code, created_by) values ($1, 'Other', 'CODE0002', $2)", [other, HA]);
+    await db.query("insert into public.group_members (group_id, user_id) values ($1, $2), ($1, $3)", [other, HA, LINH]);
+    const fromLinh = await addEvent(db, LINH, "From Linh", other);
+    const orphan = await addEvent(db, LINH, "Orphan", other);
+    await block(db, MINH, HA);
+    await db.exec("alter table public.events disable trigger keep_event_author");
+    await db.query("update public.events set author_id = null where id = $1", [orphan]);
+    await db.exec("alter table public.events enable trigger keep_event_author");
+
+    for (const event of [fromLinh, orphan]) {
+      await asUser(db, HA, "update public.events set group_id = $1, name = 'Insult' where id = $2", [GROUP, event]);
+      expect(await all(db, "select author_id from public.events where id = $1", [event])).toEqual([{ author_id: HA }]);
+    }
+    expect(await seen(db, MINH)).toEqual([]);
+    expect(await seen(db, BA)).toEqual(["Insult", "Insult"]);
   });
 
   test("is forgotten with the account, and the event is shown again", async () => {
@@ -124,6 +148,37 @@ test.describe("who made an event", () => {
     await block(db, MINH, BA);
     await asUser(db, HA, "select public.delete_account()");
     expect(await seen(db, MINH)).toEqual(["From Ha"]);
+  });
+});
+
+test.describe("changing an event", () => {
+  test("covers what the web site and the app change, and nothing else", async () => {
+    const db = await createDb();
+    const event = await addEvent(db, HA, "Dinner");
+    await asUser(
+      db,
+      BA,
+      `update public.events set name = 'Lunch', description = 'x', deadline = now(), is_recurring = true,
+         recurrence_day_of_week = 2 where id = $1`,
+      [event],
+    );
+    for (const change of [`user_id = '${LINH}'`, "created_at = '2099-01-01'", "external_id = 'x'", "id = gen_random_uuid()"]) {
+      await expect(asUser(db, BA, `update public.events set ${change}`), change).rejects.toThrow("permission denied");
+    }
+    await expect(asAnon(db, "update public.events set name = 'x'")).rejects.toThrow("permission denied");
+  });
+
+  test("the time of adding is the real one, so the limit per minute holds", async () => {
+    const db = await createDb();
+    const add = () =>
+      asUser(
+        db,
+        HA,
+        "insert into public.events (user_id, name, deadline, created_at) values ($1, 'x', now(), '2020-01-01')",
+        [HA],
+      );
+    for (let i = 0; i < 20; i++) await add();
+    await expect(add()).rejects.toThrow("Too many events created recently");
   });
 });
 
@@ -158,8 +213,8 @@ test.describe("block_user", () => {
     const db = await createDb();
     await block(db, MINH, HA);
     await asUser(db, HA, "select public.leave_group($1)", [GROUP]);
-    expect(await asUser(db, MINH, "select user_id, username, avatar_url from public.list_blocked_users()")).toEqual([
-      { user_id: HA, username: "ha", avatar_url: null },
+    expect(await asUser(db, MINH, "select user_id, username from public.list_blocked_users()")).toEqual([
+      { user_id: HA, username: "ha" },
     ]);
   });
 

@@ -1,7 +1,8 @@
 -- Block a person: what they add to a shared group is hidden from the one who blocked them.
 --
 -- Needs 20261227000000_leave_groups_and_delete_account.sql. Adds one table, one column and five
--- functions, and three more policies on events; the existing ones stay as they are. The web
+-- functions, and three more policies on events; the existing ones stay as they are. It also takes
+-- away the right to change columns of events that neither the web site nor the app changes. The web
 -- site keeps working without any change, and running this twice does no harm.
 --
 -- The rules:
@@ -9,6 +10,7 @@
 --   - The blocked person is not told and sees everything as before.
 --   - Events are hidden by who MADE them. user_id cannot tell: it moves to the manager when the
 --     person leaves the group.
+--   - Who made an event does not prove who wrote its words: every member may change them.
 
 -- ---- Who made an event ----
 
@@ -28,7 +30,7 @@ $$;
 -- Deleting an account looks for the events of its author.
 create index if not exists events_author_id_idx on public.events (author_id);
 
--- Whatever the app or a stranger sends as the author is ignored.
+-- Whatever the app or a stranger sends as the author, or as the time of adding, is ignored.
 create or replace function public.keep_event_author()
 returns trigger
 language plpgsql
@@ -38,6 +40,14 @@ as $$
 begin
   if tg_op = 'INSERT' then
     new.author_id := new.user_id;
+    if auth.uid() is not null then
+      -- The limit of events per minute counts by it.
+      new.created_at := now();
+    end if;
+  elsif new.group_id is distinct from old.group_id and auth.uid() is not null then
+    -- Whoever puts an event in front of other people answers for it. Otherwise a blocked person could
+    -- bring in the event of somebody else.
+    new.author_id := auth.uid();
   elsif new.author_id is distinct from old.author_id then
     -- The foreign key empties it when the account is deleted. Nobody else may.
     if new.author_id is not null or exists (select 1 from auth.users where id = old.author_id) then
@@ -54,6 +64,12 @@ drop trigger if exists keep_event_author on public.events;
 create trigger keep_event_author
 before insert or update on public.events
 for each row execute function public.keep_event_author();
+
+-- Until now a member could change every column, so also hand an event to somebody outside the group,
+-- who then saw it, could not block the sender and ran into the limit of events per minute.
+revoke update on public.events from public, anon, authenticated;
+grant update (name, description, deadline, is_recurring, recurrence_day_of_week, group_id)
+  on public.events to authenticated;
 
 -- ---- Blocks ----
 
@@ -118,13 +134,13 @@ $$;
 
 -- A function, because the profile of somebody without a shared group cannot be read directly.
 create or replace function public.list_blocked_users()
-returns table (user_id uuid, username text, avatar_url text, blocked_at timestamptz)
+returns table (user_id uuid, username text, blocked_at timestamptz)
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select b.blocked_id, p.username, p.avatar_url, b.created_at
+  select b.blocked_id, p.username, b.created_at
   from public.user_blocks b
   left join public.profiles p on p.id = b.blocked_id
   where b.blocker_id = auth.uid()
@@ -167,6 +183,7 @@ grant execute on function public.notification_recipients(uuid) to service_role;
 -- A restrictive policy is added to the others with "and", so the existing ones stay as they are.
 -- It covers changing and deleting too: a statement that reads no column skips the rule for reading.
 -- Personal events are not concerned. The list of blocked people is read once per statement.
+-- The condition has to be the same in all three.
 drop policy if exists "Group events of blocked people are hidden" on public.events;
 create policy "Group events of blocked people are hidden" on public.events
   as restrictive for select to authenticated using (
@@ -199,3 +216,4 @@ create policy "Group events of blocked people cannot be deleted" on public.event
 --   drop trigger keep_event_author on public.events;
 --   drop function public.keep_event_author();
 --   alter table public.events drop column author_id;
+--   grant update on public.events to anon, authenticated;
