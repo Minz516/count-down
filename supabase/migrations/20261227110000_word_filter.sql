@@ -13,7 +13,9 @@
 --   - Only a text that is new or was changed is checked, so older content can still be moved, handed
 --     over and deleted.
 
--- Small letters, one space between words, no digits or punctuation, nothing invisible.
+-- Small letters, one space between words, no digits or punctuation. Characters that nobody sees go
+-- first, then nfkc turns letters that are only drawn differently (full-width, bold) into plain ones.
+-- Letters of other alphabets that look alike still pass, as does "r a d i s h": those are for reports.
 create or replace function public.plain_words(p_text text)
 returns text
 language sql
@@ -21,7 +23,14 @@ immutable
 set search_path = public
 as $$
   select btrim(regexp_replace(
-    regexp_replace(lower(normalize(coalesce(p_text, ''), nfc)), U&'[\00AD\200B-\200F\2060\FEFF]', '', 'g'),
+    lower(normalize(
+      regexp_replace(
+        coalesce(p_text, ''),
+        U&'[\00AD\034F\061C\115F\1160\17B4\17B5\180B-\180F\200B-\200F\202A-\202E\2060-\206F\3164\FE00-\FE0F\FEFF\FFA0\+0E0000-\+0E0FFF]',
+        '', 'g'
+      ),
+      nfkc
+    )),
     U&'[[:space:][:punct:][:digit:]\00A0\00B7\2010-\2027\2030-\205E\3000-\3002]+', ' ', 'g'
   ));
 $$;
@@ -43,7 +52,8 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.blocked_terms
-    where position(' ' || term || ' ' in ' ' || public.plain_words(p_text) || ' ') > 0
+    -- In a query of its own, so that a long text is prepared once and not again for each word.
+    where position(' ' || term || ' ' in (select ' ' || public.plain_words(p_text) || ' ')) > 0
   );
 $$;
 

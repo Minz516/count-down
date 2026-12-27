@@ -29,6 +29,12 @@ test("a listed word is refused as a group name, however it is written", async ()
     "củ cải".normalize("NFD"),
     "ra​dish",
     "ĐẬU",
+    "ｒａｄｉｓｈ",
+    "𝐫𝐚𝐝𝐢𝐬𝐡",
+    // Characters that nobody sees, in the middle of the word.
+    ...[0x34f, 0x61c, 0x180e, 0x202e, 0x2062, 0x2066, 0x3164, 0xfe0f, 0xffa0, 0xe0061].map(
+      (code) => `ra${String.fromCodePoint(code)}dish`,
+    ),
   ]) {
     await expect(rename(db, name), name).rejects.toThrow(REFUSED);
   }
@@ -37,7 +43,7 @@ test("a listed word is refused as a group name, however it is written", async ()
 
 test("other words that only look alike are fine", async () => {
   const db = await createDb();
-  for (const name of ["lon nước", "Đầu", "Dau", "Popcorn", "radishes", "cu cai", "củ và cải", "🎉", ""]) {
+  for (const name of ["lon nước", "Đầu", "Dau", "Popcorn", "radishes", "cu cai", "củ và cải", "🎉", "👨‍👩‍👧 1️⃣", ""]) {
     await rename(db, name);
   }
 });
@@ -73,6 +79,35 @@ test("what was there before the word was listed can still move on, change hands 
   await asUser(db, HA, "select public.leave_group($1)", [GROUP]);
   expect(await all(db, "select user_id from public.events")).toEqual([{ user_id: MINH }]);
   await asUser(db, MINH, "delete from public.events");
+});
+
+test("the weekly job moves an event on although its name was listed later", async () => {
+  const db = await createDb();
+  await db.exec(read("cleanup_and_rollover.sql").replace(/create extension[^;]*;/, ""));
+  const event = await addEvent(db, HA, "Weekly turnip");
+  await db.query("update public.events set is_recurring = true, deadline = now() - interval '2 days' where id = $1", [event]);
+  await db.exec("insert into public.blocked_terms (term) values ('turnip')");
+  await db.exec("select public.cleanup_and_roll_events()");
+  expect(await all(db, "select name, author_id, deadline > now() as is_ahead from public.events")).toEqual([
+    { name: "Weekly turnip", author_id: HA, is_ahead: true },
+  ]);
+});
+
+test("a text of any length is read once, not once for each listed word", async () => {
+  const db = await createDb();
+  await db.exec(`insert into public.blocked_terms (term)
+    select 'word' || chr(97 + a) || chr(97 + b) from generate_series(0, 25) a, generate_series(0, 25) b`);
+  const long = "abc def ".repeat(25_000);
+  const started = Date.now();
+  await expect(
+    asUser(db, HA, "insert into public.events (user_id, name, deadline, group_id, description) values ($1, 'x', now(), $2, $3)", [
+      HA,
+      GROUP,
+      long,
+    ]),
+  ).rejects.toThrow("events_description_length");
+  // Once takes well under a second. For each of the 680 words it was about half a minute.
+  expect(Date.now() - started).toBeLessThan(5_000);
 });
 
 test.describe("usernames", () => {
