@@ -143,7 +143,8 @@ Discord alert if a run fails.
 
 `supabase/functions/report-notice/` sends you one email when there are new reports. It needs the secrets
 `REPORT_NOTICE_SECRET` (a long random text), `SMTP_USER` (a Gmail address) and `SMTP_PASSWORD` (an app password of
-that address), and a schedule that calls it every hour with the header `x-cron-secret`:
+that address), and a schedule that calls it every hour with the header `x-cron-secret`. With `HEALTH_WEBHOOK_URL`
+set, it also tells you on Discord when it fails:
 
 ```bash
 supabase functions deploy report-notice --no-verify-jwt

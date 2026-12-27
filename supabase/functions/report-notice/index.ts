@@ -6,32 +6,20 @@
 //   REPORT_NOTICE_SECRET  a long random text, the same as in the schedule
 //   SMTP_USER             the Gmail address that sends the email and receives it
 //   SMTP_PASSWORD         an app password of that address
+//   HEALTH_WEBHOOK_URL    optional, the same as for daily-digest: a message to Discord when this fails
 //
 // It holds the third exception to the anon-key-only rule (see daily-digest/index.ts): nobody else may
 // read reports, and all it reads is which ones are new.
 import nodemailer from "npm:nodemailer@10.6.6";
 import { handleNotice, type NoticeDeps } from "./handler.ts";
+import { reportStore } from "./store.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 
-async function rpc(name: string, body: object): Promise<Response> {
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
-    method: "POST",
-    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`${name} answered ${response.status}`);
-  return response;
-}
-
 const deps: NoticeDeps = {
+  ...reportStore(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!),
   secret: Deno.env.get("REPORT_NOTICE_SECRET"),
   dashboard: `https://supabase.com/dashboard/project/${new URL(SUPABASE_URL).hostname.split(".")[0]}/editor`,
-
-  async waiting() {
-    return await (await rpc("reports_to_announce", {})).json();
-  },
 
   async send(notice) {
     const user = Deno.env.get("SMTP_USER");
@@ -42,8 +30,14 @@ const deps: NoticeDeps = {
     await server.sendMail({ from: { name: "Tempity", address: user }, to: user, ...notice });
   },
 
-  async markAnnounced(ids) {
-    await rpc("mark_reports_announced", { p_ids: ids });
+  async alarm(message) {
+    const webhook = Deno.env.get("HEALTH_WEBHOOK_URL");
+    if (!webhook) return;
+    await fetch(webhook, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: message }),
+    });
   },
 };
 

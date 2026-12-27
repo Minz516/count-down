@@ -69,6 +69,37 @@ test("a report keeps who was in the group, with their pictures, and who made eac
   });
 });
 
+test("a report has the events of people whom the reporter blocked", async () => {
+  const db = await createDb();
+  await addEvent(db, HA, "Bad words");
+  await asUser(db, BA, "select public.block_user($1)", [HA]);
+  await report(db, BA);
+  const [{ content }] = await all(db, "select content from public.content_reports");
+  expect(content).toMatchObject({ events: [{ name: "Bad words", author_id: HA }] });
+});
+
+test("names and addresses of any length do not fill the database", async () => {
+  const db = await createDb();
+  await asUser(db, HA, "update public.profiles set avatar_url = repeat('x', 3000000) where id = $1", [HA]);
+  await report(db, HA);
+  const [{ size }] = await all(db, "select length(content::text) as size from public.content_reports");
+  expect(size).toBeLessThan(2_000);
+});
+
+test("marking as announced is not marking as dealt with, and nobody else writes to reports", async () => {
+  const db = await createDb();
+  await report(db, HA);
+  await announced(db, await waiting(db));
+  expect(await all(db, "select handled_at from public.content_reports")).toEqual([{ handled_at: null }]);
+  for (const change of [
+    "insert into public.content_reports (reason) values ('x')",
+    "update public.content_reports set handled_at = now()",
+    "delete from public.content_reports",
+  ]) {
+    await expect(asUser(db, HA, change), change).rejects.toThrow("permission denied");
+  }
+});
+
 test("only the scheduled job may ask, and the migration can run twice", async () => {
   const db = await createDb();
   for (const call of ["reports_to_announce()", "mark_reports_announced('{}')"]) {

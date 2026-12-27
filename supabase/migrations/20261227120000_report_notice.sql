@@ -7,6 +7,9 @@
 --   select * from public.content_reports where handled_at is null order by created_at;
 --   update public.content_reports set handled_at = now() where id = '...';
 -- It is deleted 180 days after that, as the privacy page promises.
+--
+-- Careful before closing an account: author_id says who added an event, not who wrote its words, because
+-- every member may change them. And an avatar_url can be any address: only open those of this project.
 
 alter table public.content_reports add column if not exists notified_at timestamptz;
 
@@ -68,7 +71,10 @@ begin
     'members', (select jsonb_agg(user_id) from public.group_members where group_id = g.id),
     'people', (
       select jsonb_agg(
-        jsonb_build_object('user_id', m.user_id, 'username', p.username, 'avatar_url', p.avatar_url)
+        -- Cut, because the table profiles has no limit for either.
+        jsonb_build_object(
+          'user_id', m.user_id, 'username', left(p.username, 100), 'avatar_url', left(p.avatar_url, 500)
+        )
         order by m.joined_at, m.user_id
       )
       from public.group_members m left join public.profiles p on p.id = m.user_id

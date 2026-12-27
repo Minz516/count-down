@@ -3,7 +3,9 @@ import type { PGlite } from "@electric-sql/pglite";
 import { asAnon, asUser } from "./fixtures";
 import { BA, GROUP, HA, LINH, MINH, addEvent, all, createFullDb } from "./full-db";
 
-const createDb = () => createFullDb();
+// With everything that came later, because two of the functions were replaced there.
+const createDb = () =>
+  createFullDb("20261227100000_block_users.sql", "20261227110000_word_filter.sql", "20261227120000_report_notice.sql");
 
 const group = async (db: PGlite) => (await all(db, "select * from public.groups where id = $1", [GROUP]))[0];
 const members = async (db: PGlite) =>

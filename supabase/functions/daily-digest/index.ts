@@ -23,6 +23,7 @@
 // `NEXT_PUBLIC_*`.
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { buildDigestMessage, digestWindowEnd, type DigestEvent, type DigestLanguage, type DiscordMessage } from "./message.ts";
+import { resolveRecipients } from "./recipients.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -163,17 +164,6 @@ interface NotificationInsertRow {
   event_id: string;
   type: "event_passed" | "due_soon";
   message: string;
-}
-
-/** Personal event -> just its owner; group event -> every member, not just whoever
- * created it, except members who blocked the person who did. That rule is SQL
- * (supabase/migrations/20261227100000_block_users.sql), next to the one for reading events. */
-async function resolveRecipients(supabase: SupabaseClient, event: NotificationEventRow): Promise<string[]> {
-  if (!event.group_id) return [event.user_id];
-
-  const { data, error } = await supabase.rpc("notification_recipients", { p_event_id: event.id });
-  if (error) throw new Error(`Reading notification_recipients failed: ${error.message}`);
-  return (data ?? []) as string[];
 }
 
 /** In-app notifications (event passed / due today-tomorrow) for the bell icon -

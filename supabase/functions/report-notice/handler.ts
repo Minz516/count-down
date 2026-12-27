@@ -14,6 +14,8 @@ export interface NoticeDeps {
   waiting(): Promise<string[]>;
   send(notice: Notice): Promise<void>;
   markAnnounced(ids: string[]): Promise<void>;
+  /** Another way than email, because it may be the email that does not work. */
+  alarm(message: string): Promise<void>;
 }
 
 /** Says how many, never what is in them: an email passes through other computers and stays there. */
@@ -53,6 +55,9 @@ export async function handleNotice(request: Request, deps: NoticeDeps): Promise<
     return Response.json({ announced: ids.length });
   } catch (error) {
     console.error("report-notice failed:", error instanceof Error ? error.message : String(error));
+    await deps
+      .alarm("report-notice failed, so new reports may be waiting. Look at content_reports and at the logs.")
+      .catch(() => console.error("the alarm failed too"));
     return Response.json({ error: "server_error" }, { status: 500 });
   }
 }
