@@ -51,6 +51,7 @@ export const en = {
   "common.groupName": "Group name",
 
   "error.generic": "Something went wrong. Please try again.",
+  "error.wordNotAllowed": "This has a word that is not allowed. Change it and try again.",
   "error.network": "Can't reach the server. Check your connection and try again.",
   "error.sendTest": "Couldn't send the test message.",
   "error.joinGroup": "Couldn't join that group.",
@@ -301,6 +302,7 @@ export const vi: Messages = {
   "common.groupName": "Tên nhóm",
 
   "error.generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+  "error.wordNotAllowed": "Nội dung có từ không phù hợp. Hãy sửa rồi thử lại.",
   "error.network": "Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.",
   "error.sendTest": "Không gửi được tin nhắn thử.",
   "error.joinGroup": "Không tham gia được nhóm này.",

@@ -28,6 +28,17 @@ test.describe("errorText: what a person reads when something fails", () => {
     for (const error of raw) expect(errorText(error, en, "error.addItem"), error.message).toBe(en("error.network"));
   });
 
+  test("a listed word is named as the reason, whichever way the refusal arrives", () => {
+    const raw = [
+      new DatabaseError("Content not allowed"),
+      new AppError("auth_failed", "Content not allowed"),
+    ];
+    for (const error of raw) {
+      expect(errorText(error, en, "error.addItem")).toBe("This has a word that is not allowed. Change it and try again.");
+      expect(errorText(error, vi)).toBe("Nội dung có từ không phù hợp. Hãy sửa rồi thử lại.");
+    }
+  });
+
   test("text from the database, the file store or JavaScript never reaches the screen", () => {
     const raw = [
       new DatabaseError('new row violates row-level security policy for table "events"'),
