@@ -23,6 +23,7 @@
 // `NEXT_PUBLIC_*`.
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { buildDigestMessage, digestWindowEnd, type DigestEvent, type DigestLanguage, type DiscordMessage } from "./message.ts";
+import { resolveRecipients } from "./recipients.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -163,16 +164,6 @@ interface NotificationInsertRow {
   event_id: string;
   type: "event_passed" | "due_soon";
   message: string;
-}
-
-/** Personal event -> just its owner; group event -> every member, not just whoever
- * created it. */
-async function resolveRecipients(supabase: SupabaseClient, event: NotificationEventRow): Promise<string[]> {
-  if (!event.group_id) return [event.user_id];
-
-  const { data, error } = await supabase.from("group_members").select("user_id").eq("group_id", event.group_id);
-  if (error) throw new Error(`Reading group_members failed: ${error.message}`);
-  return ((data ?? []) as { user_id: string }[]).map((row) => row.user_id);
 }
 
 /** In-app notifications (event passed / due today-tomorrow) for the bell icon -

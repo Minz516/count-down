@@ -131,6 +131,25 @@ supabase functions deploy daily-digest
 Optional: set `DIGEST_CRON_SECRET` to gate its invocation, and `HEALTH_WEBHOOK_URL` for a
 Discord alert if a run fails.
 
+## Content rules in groups
+
+- **Blocking:** a member can block another one with `block_user`. What that person adds to a shared group is
+  then hidden by the policies on `events`, and they are not told. The site has no button for it yet.
+- **Listed words:** names of groups, events of groups and usernames are compared with the table
+  `blocked_terms`. It starts empty, and nothing is refused until you fill it in the SQL editor. The words are
+  small letters without punctuation: `insert into public.blocked_terms (term) values ('...');`
+- **Reports:** `report_group` keeps a copy of the group in `content_reports`, which only you can read. Set
+  `handled_at` when you have dealt with one; it is deleted 180 days later.
+
+`supabase/functions/report-notice/` sends you one email when there are new reports. It needs the secrets
+`REPORT_NOTICE_SECRET` (a long random text), `SMTP_USER` (a Gmail address) and `SMTP_PASSWORD` (an app password of
+that address), and a schedule that calls it every hour with the header `x-cron-secret`. With `HEALTH_WEBHOOK_URL`
+set, it also tells you on Discord when it fails:
+
+```bash
+supabase functions deploy report-notice --no-verify-jwt
+```
+
 ## Deployment
 
 - **Frontend:** [Vercel](https://vercel.com) — set the same environment variables from
