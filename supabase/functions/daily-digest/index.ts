@@ -166,13 +166,14 @@ interface NotificationInsertRow {
 }
 
 /** Personal event -> just its owner; group event -> every member, not just whoever
- * created it. */
+ * created it, except members who blocked the person who did. That rule is SQL
+ * (supabase/migrations/20261227100000_block_users.sql), next to the one for reading events. */
 async function resolveRecipients(supabase: SupabaseClient, event: NotificationEventRow): Promise<string[]> {
   if (!event.group_id) return [event.user_id];
 
-  const { data, error } = await supabase.from("group_members").select("user_id").eq("group_id", event.group_id);
-  if (error) throw new Error(`Reading group_members failed: ${error.message}`);
-  return ((data ?? []) as { user_id: string }[]).map((row) => row.user_id);
+  const { data, error } = await supabase.rpc("notification_recipients", { p_event_id: event.id });
+  if (error) throw new Error(`Reading notification_recipients failed: ${error.message}`);
+  return (data ?? []) as string[];
 }
 
 /** In-app notifications (event passed / due today-tomorrow) for the bell icon -

@@ -173,6 +173,40 @@ test.describe("block_user", () => {
   });
 });
 
+test.describe("notification_recipients", () => {
+  const recipients = async (db: PGlite, event: string) => {
+    await db.exec("set role service_role");
+    try {
+      return (await all(db, "select public.notification_recipients($1) as id", [event])).map((row) => row.id).sort();
+    } finally {
+      await db.exec("reset role");
+    }
+  };
+
+  test("a group event is for every member except those who blocked its author", async () => {
+    const db = await createDb();
+    const event = await addEvent(db, HA, "From Ha");
+    const other = await addEvent(db, BA, "From Ba");
+    await block(db, MINH, HA);
+    expect(await recipients(db, event)).toEqual([HA, BA]);
+    expect(await recipients(db, other)).toEqual([MINH, HA, BA]);
+
+    await asUser(db, HA, "select public.leave_group($1)", [GROUP]);
+    expect(await recipients(db, event)).toEqual([BA]);
+    await asUser(db, HA, "select public.delete_account()");
+    expect(await recipients(db, event)).toEqual([MINH, BA]);
+  });
+
+  test("a personal event is for its owner, and only the scheduled job may ask", async () => {
+    const db = await createDb();
+    const event = await addEvent(db, LINH, "Mine", null);
+    expect(await recipients(db, event)).toEqual([LINH]);
+    await expect(asUser(db, HA, "select public.notification_recipients($1)", [event])).rejects.toThrow(
+      "permission denied",
+    );
+  });
+});
+
 test("events from before get their owner as the author, and a second run changes nothing", async () => {
   const db = await createFullDb();
   await addEvent(db, HA, "Old");

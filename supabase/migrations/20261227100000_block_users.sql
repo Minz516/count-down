@@ -1,6 +1,6 @@
 -- Block a person: what they add to a shared group is hidden from the one who blocked them.
 --
--- Needs 20261227000000_leave_groups_and_delete_account.sql. Adds one table, one column and three
+-- Needs 20261227000000_leave_groups_and_delete_account.sql. Adds one table, one column and five
 -- functions, and three more policies on events; the existing ones stay as they are. The web
 -- site keeps working without any change, and running this twice does no harm.
 --
@@ -138,6 +138,30 @@ grant execute on function public.block_user(uuid) to authenticated;
 grant execute on function public.unblock_user(uuid) to authenticated;
 grant execute on function public.list_blocked_users() to authenticated;
 
+-- ---- Notifications ----
+
+-- Who gets a notification about an event. For the scheduled job (supabase/functions/daily-digest),
+-- which reads past every policy and so has to be told.
+create or replace function public.notification_recipients(p_event_id uuid)
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select e.user_id from public.events e where e.id = p_event_id and e.group_id is null
+  union all
+  select m.user_id
+  from public.events e
+  join public.group_members m on m.group_id = e.group_id
+  where e.id = p_event_id and not exists (
+    select 1 from public.user_blocks b where b.blocker_id = m.user_id and b.blocked_id = e.author_id
+  );
+$$;
+
+revoke all on function public.notification_recipients(uuid) from public, anon, authenticated;
+grant execute on function public.notification_recipients(uuid) to service_role;
+
 -- ---- Events ----
 
 -- A restrictive policy is added to the others with "and", so the existing ones stay as they are.
@@ -168,7 +192,9 @@ create policy "Group events of blocked people cannot be deleted" on public.event
 --   drop policy "Group events of blocked people are hidden" on public.events;
 --   drop policy "Group events of blocked people cannot be changed" on public.events;
 --   drop policy "Group events of blocked people cannot be deleted" on public.events;
---   drop function public.block_user(uuid), public.unblock_user(uuid), public.list_blocked_users();
+--   put back the version of daily-digest that does not call notification_recipients(), then
+--   drop function public.notification_recipients(uuid), public.block_user(uuid), public.unblock_user(uuid),
+--     public.list_blocked_users();
 --   drop table public.user_blocks;
 --   drop trigger keep_event_author on public.events;
 --   drop function public.keep_event_author();
