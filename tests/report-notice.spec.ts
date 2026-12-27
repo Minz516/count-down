@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { reportStore } from "../supabase/functions/report-notice/store";
-import { handleNotice, noticeFor, type Notice, type NoticeDeps } from "../supabase/functions/report-notice/handler";
+import { handleNotice, noticeFor, WAITING_REPORTS, type Notice, type NoticeDeps } from "../supabase/functions/report-notice/handler";
 
 const SECRET = "a-long-secret";
-const DASHBOARD = "https://supabase.com/dashboard/project/ref/editor";
+const DASHBOARD = "https://supabase.com/dashboard/project/ref";
 
 const call = (secret?: string) =>
   new Request("https://example.test/report-notice", { method: "POST", headers: secret ? { "x-cron-secret": secret } : {} });
@@ -38,6 +38,16 @@ test("two reports make one email, and the next hour none", async () => {
   expect(sent).toHaveLength(1);
   expect(sent[0]).toEqual(noticeFor(2, DASHBOARD));
   expect(sent[0].subject).toBe("Tempity: 2 new reports");
+});
+
+test("the link in the email opens the waiting reports, not an empty page", () => {
+  const link = noticeFor(1, DASHBOARD).text.split("\n").find((line) => line.startsWith("https://"))!;
+  // A mail program ends a link at a space or a quote.
+  expect(link).not.toMatch(/[\s'"<>()]/);
+  const url = new URL(link);
+  expect(url.pathname).toBe("/dashboard/project/ref/sql/new");
+  expect(url.searchParams.get("content")).toBe(WAITING_REPORTS);
+  expect(WAITING_REPORTS).toMatch(/^select reason,[^;]* from public\.content_reports where handled_at is null order by created_at;$/);
 });
 
 test("an email that fails is tried again the next hour", async () => {

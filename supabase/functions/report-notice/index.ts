@@ -19,7 +19,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const deps: NoticeDeps = {
   ...reportStore(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!),
   secret: Deno.env.get("REPORT_NOTICE_SECRET"),
-  dashboard: `https://supabase.com/dashboard/project/${new URL(SUPABASE_URL).hostname.split(".")[0]}/editor`,
+  dashboard: `https://supabase.com/dashboard/project/${new URL(SUPABASE_URL).hostname.split(".")[0]}`,
 
   async send(notice) {
     const user = Deno.env.get("SMTP_USER");
