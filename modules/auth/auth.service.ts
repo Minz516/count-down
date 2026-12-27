@@ -49,11 +49,14 @@ export const authService = {
     try {
       return await authRepository.signUp(supabase, email, input.password, username);
     } catch (err) {
-      // Translates handle_new_user()'s raised Postgres exception (supabase/schema.sql)
+      // Translates the refusals of check_new_username() (supabase/migrations)
       // into a friendly message - same pattern as groups.service.ts's joinGroup.
       const message = err instanceof Error ? err.message : "";
       if (message.includes("Username already taken")) {
         throw new ValidationError("That username is already taken.");
+      }
+      if (message.includes("Content not allowed")) {
+        throw new ValidationError("That username has a word that is not allowed. Choose another one.");
       }
       throw err;
     }

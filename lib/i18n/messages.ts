@@ -518,6 +518,8 @@ export const viPhrases: Record<string, string> = {
   "This link has expired or was already used.": "Liên kết này đã hết hạn hoặc đã được dùng.",
   "That username is already taken.": "Tên người dùng này đã có người dùng.",
   "Username already taken": "Tên người dùng này đã có người dùng.",
+  "That username has a word that is not allowed. Choose another one.":
+    "Tên người dùng này có từ không được phép. Hãy chọn tên khác.",
   "Enter your username or email.": "Vui lòng nhập tên người dùng hoặc email.",
   "Invalid username/email or password.": "Tên người dùng/email hoặc mật khẩu không đúng.",
   "Name is required.": "Vui lòng nhập tên.",

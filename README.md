@@ -138,6 +138,8 @@ Discord alert if a run fails.
 - **Listed words:** names of groups, events of groups and usernames are compared with the table
   `blocked_terms`. It starts empty, and nothing is refused until you fill it in the SQL editor. The words are
   small letters without punctuation: `insert into public.blocked_terms (term) values ('...');`
+- **Usernames at sign-up:** to tell people why a name was refused, switch on Authentication > Hooks > Before User
+  Created with the function `check_new_username`. Without it they only read that something went wrong.
 - **Reports:** `report_group` keeps a copy of the group in `content_reports`, which only you can read. Set
   `handled_at` when you have dealt with one; it is deleted 180 days later.
 
