@@ -3,7 +3,7 @@ import { reportStore } from "../supabase/functions/report-notice/store";
 import { handleNotice, noticeFor, WAITING_REPORTS, type Notice, type NoticeDeps } from "../supabase/functions/report-notice/handler";
 
 const SECRET = "a-long-secret";
-const DASHBOARD = "https://supabase.com/dashboard/project/ref";
+const REPORTS_PAGE = "https://supabase.com/dashboard/project/ref/editor/1";
 
 const call = (secret?: string) =>
   new Request("https://example.test/report-notice", { method: "POST", headers: secret ? { "x-cron-secret": secret } : {} });
@@ -15,7 +15,7 @@ function setup(waiting: string[], mailWorks = true) {
   const state = { waiting, mailWorks };
   const deps: NoticeDeps = {
     secret: SECRET,
-    dashboard: DASHBOARD,
+    reportsPage: REPORTS_PAGE,
     waiting: async () => state.waiting,
     send: async (notice) => {
       if (!state.mailWorks) throw new Error("mail server is away");
@@ -36,17 +36,15 @@ test("two reports make one email, and the next hour none", async () => {
   expect(await (await handleNotice(call(SECRET), deps)).json()).toEqual({ announced: 2 });
   expect(await (await handleNotice(call(SECRET), deps)).json()).toEqual({ announced: 0 });
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toEqual(noticeFor(2, DASHBOARD));
+  expect(sent[0]).toEqual(noticeFor(2, REPORTS_PAGE));
   expect(sent[0].subject).toBe("Tempity: 2 new reports");
 });
 
-test("the link in the email opens the waiting reports, not an empty page", () => {
-  const link = noticeFor(1, DASHBOARD).text.split("\n").find((line) => line.startsWith("https://"))!;
-  // A mail program ends a link at a space or a quote.
-  expect(link).not.toMatch(/[\s'"<>()]/);
-  const url = new URL(link);
-  expect(url.pathname).toBe("/dashboard/project/ref/sql/new");
-  expect(url.searchParams.get("content")).toBe(WAITING_REPORTS);
+test("the email has the page of the reports, and the query for when that page stays empty", () => {
+  const lines = noticeFor(1, REPORTS_PAGE).text.split("\n");
+  // On a line of its own, and nothing after a "?": Supabase drops that when it asks to sign in first.
+  expect(lines).toContain(REPORTS_PAGE);
+  expect(lines).toContain(WAITING_REPORTS);
   expect(WAITING_REPORTS).toMatch(/^select reason,[^;]* from public\.content_reports where handled_at is null order by created_at;$/);
 });
 
@@ -102,9 +100,9 @@ test("the store calls the two functions of the database, and a refusal is an err
 });
 
 test("the email only has the number and where to look", () => {
-  const { subject, text } = noticeFor(1, DASHBOARD);
+  const { subject, text } = noticeFor(1, REPORTS_PAGE);
   expect(subject).toBe("Tempity: 1 new report");
-  expect(text).toContain(DASHBOARD);
+  expect(text).toContain(REPORTS_PAGE);
   expect(text).toContain("48 hours");
 });
 
