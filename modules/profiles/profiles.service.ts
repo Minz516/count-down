@@ -32,6 +32,9 @@ export const profilesService = {
       if (message.includes("Username already taken")) {
         throw new ValidationError("That username is already taken.");
       }
+      if (message.includes("Content not allowed")) {
+        throw new ValidationError("That username has a word that is not allowed. Choose another one.");
+      }
       throw err;
     }
   },

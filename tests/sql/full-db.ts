@@ -21,6 +21,7 @@ export async function createFullDb(...migrations: string[]): Promise<PGlite> {
     create role anon nologin;
     create role authenticated nologin;
     create role service_role nologin bypassrls;
+    create role supabase_auth_admin nologin;
     create schema auth;
     create schema storage;
     create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}');

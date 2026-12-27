@@ -28,9 +28,15 @@ test("a new address waits for the email", async () => {
 });
 
 test("a taken username is still named as such", async () => {
-  await expect(signUp({ error: new AuthApiError("Username already taken", 500, undefined) })).rejects.toThrow(
+  await expect(signUp({ error: new AuthApiError("Username already taken", 400, undefined) })).rejects.toThrow(
     "That username is already taken.",
   );
+});
+
+test("a username with a listed word is named as the reason, in both languages", async () => {
+  const reason = "That username has a word that is not allowed. Choose another one.";
+  await expect(signUp({ error: new AuthApiError("Content not allowed", 400, undefined) })).rejects.toThrow(reason);
+  expect(createT("vi").text(reason)).toBe("Tên người dùng này có từ không được phép. Hãy chọn tên khác.");
 });
 
 test("the message is there in Vietnamese too", () => {
