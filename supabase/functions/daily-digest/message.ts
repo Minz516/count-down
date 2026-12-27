@@ -21,6 +21,10 @@ export interface DiscordMessage {
   allowed_mentions?: { parse: [] };
 }
 
+/** The only kind of address a digest is sent to. The database has the same rule for what is saved. */
+export const isDiscordWebhook = (url: string): boolean =>
+  /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(url);
+
 /** How many days ahead the digest looks. The settings texts in lib/i18n/messages.ts name the number too. */
 export const DIGEST_DAYS = 5;
 

@@ -36,6 +36,10 @@ begin
 end;
 $$;
 
+-- Supabase lets everybody call a new function. This one is only for the daily job.
+revoke all on function public.cleanup_and_roll_events() from public, anon, authenticated;
+grant execute on function public.cleanup_and_roll_events() to service_role;
+
 -- Scheduling lives in one place, not split across pg_cron and an Edge Function:
 -- the `daily-digest` Edge
 -- Function (supabase/functions/daily-digest/) calls this same function via
