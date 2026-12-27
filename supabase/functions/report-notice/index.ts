@@ -6,6 +6,8 @@
 //   REPORT_NOTICE_SECRET  a long random text, the same as in the schedule
 //   SMTP_USER             the Gmail address that sends the email and receives it
 //   SMTP_PASSWORD         an app password of that address
+//   REPORTS_PAGE          the address of the table content_reports in the Table Editor; without it the
+//                         email links to the editor with no table chosen
 //   HEALTH_WEBHOOK_URL    optional, the same as for daily-digest: a message to Discord when this fails
 //
 // It holds the third exception to the anon-key-only rule (see daily-digest/index.ts): nobody else may
@@ -19,7 +21,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const deps: NoticeDeps = {
   ...reportStore(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!),
   secret: Deno.env.get("REPORT_NOTICE_SECRET"),
-  dashboard: `https://supabase.com/dashboard/project/${new URL(SUPABASE_URL).hostname.split(".")[0]}/editor`,
+  reportsPage: Deno.env.get("REPORTS_PAGE") ??
+    `https://supabase.com/dashboard/project/${new URL(SUPABASE_URL).hostname.split(".")[0]}/editor`,
 
   async send(notice) {
     const user = Deno.env.get("SMTP_USER");
